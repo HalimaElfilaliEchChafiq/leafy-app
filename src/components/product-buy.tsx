@@ -30,7 +30,7 @@ export function ProductBuy({ id, name, variants, children, delivery }: Props) {
         alt={`${name}, ${chosen.label}`}
         sizes="(min-width: 1024px) 52vw, 100vw"
         priority
-        className="max-lg:-mx-5 max-md:max-h-[92vw] lg:sticky lg:top-28"
+        className="max-lg:-mx-5 lg:sticky lg:top-28"
       />
       <div>
         {children}

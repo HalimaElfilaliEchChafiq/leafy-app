@@ -11,13 +11,15 @@ const LINKS = [
   { href: "/admin/guide", label: "Guide", icon: BookOpen },
 ];
 const ITEM =
-  "flex min-h-11 items-center gap-3 px-3 text-sm transition-colors hover:text-gold aria-[current=page]:bg-leaf aria-[current=page]:font-bold";
+  "flex min-h-11 items-center gap-3 px-2.5 text-sm md:px-3 transition-colors hover:text-gold aria-[current=page]:bg-leaf aria-[current=page]:font-bold";
 
 export function AdminNav() {
   const path = usePathname();
   return (
-    <div className="on-dark flex flex-wrap items-center gap-1 bg-forest px-3 py-3 text-ivory md:flex-col md:items-stretch md:px-4 md:py-8">
-      <p className="px-3 font-display text-lg tracking-[0.2em] text-gold md:mb-8">LEAFY</p>
+    <div className="on-dark flex items-center bg-forest px-2 py-3 text-ivory md:flex-col md:items-stretch md:px-4 md:py-8">
+      <p className="px-2.5 font-display text-lg tracking-[0.2em] text-gold max-sm:hidden md:mb-8 md:px-3">
+        LEAFY
+      </p>
       <nav aria-label="Admin" className="flex md:flex-col">
         {LINKS.map(({ href, label, icon: Icon }) => (
           <Link
@@ -31,7 +33,7 @@ export function AdminNav() {
           </Link>
         ))}
       </nav>
-      <div className="flex md:mt-auto md:flex-col">
+      <div className="flex max-md:ms-auto md:mt-auto md:flex-col">
         <Link href="/" className={ITEM} aria-label="Open the store">
           <Store aria-hidden strokeWidth={1.5} className="size-4.5" />
           <span className="max-md:hidden">Open the store</span>

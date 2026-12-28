@@ -1,7 +1,7 @@
 import { displayName, type Product } from "@/core/catalog";
 
 /** Tints of the oil layers, from pale to dark, in tokens. */
-const LAYERS = ["fill-gold", "fill-line", "fill-warning-line", "fill-moss"];
+const LAYERS = ["fill-gold", "fill-oil", "fill-warning-line", "fill-moss"];
 const BODY = { x: 40, y: 150, width: 220, height: 300 };
 
 type Props = { name: string; parts: { product: Product; ml: number }[]; total: number };
@@ -54,9 +54,9 @@ export function BlendBottle({ name, parts, total }: Props) {
         className="fill-none stroke-forest"
         strokeWidth="1.5"
       />
-      <rect x="40.75" y="214" width="218.5" height="176" className="fill-forest" />
-      <path d="M41 221H259M41 383H259" className="stroke-gold" strokeWidth="1" />
-      <foreignObject x="46" y="226" width="208" height="152">
+      <rect x="66" y="214" width="168" height="176" className="fill-forest" />
+      <path d="M66 221H234M66 383H234" className="stroke-gold" strokeWidth="1" />
+      <foreignObject x="72" y="226" width="156" height="152">
         <div className="flex h-full flex-col items-center justify-between py-1 text-center text-ivory">
           <span className="font-display text-sm tracking-[0.24em] text-gold">LEAFY</span>
           <span className="font-display text-lg leading-tight break-words">

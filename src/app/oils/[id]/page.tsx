@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ProductBuy } from "@/components/product-buy";
@@ -6,7 +7,7 @@ import { CheckStrip, TextLink } from "@/components/ui";
 import { CONCERNS, displayName, KIND_LABELS } from "@/core/catalog";
 import { generalPrecautions } from "@/core/safety";
 import { formatMad } from "@/core/pricing";
-import { productImage } from "@/lib/images";
+import { INGREDIENT_IMAGES, productImage } from "@/lib/images";
 import { loadRecipes, recipeHref } from "@/server/blends";
 import { loadPolicies } from "@/server/content";
 import { env } from "@/server/env";
@@ -84,6 +85,7 @@ export default async function ProductPage({ params }: Props) {
   const card = cards[id]?.en;
   const { delivery } = loadPolicies();
   const name = displayName(product);
+  const ingredient = INGREDIENT_IMAGES[id];
   const recipes = loadRecipes().filter((r) => r.parts.some((p) => p.productId === id));
   const general = generalPrecautions(sections[0]?.body ?? "");
   const data = JSON.stringify(structuredData(product)).replace(/</g, "\\u003c");
@@ -114,6 +116,16 @@ export default async function ProductPage({ params }: Props) {
         <div>
           <h2 className="text-xl">Where it comes from</h2>
           <p className="mt-4 max-w-prose text-soft">{product.origin}</p>
+          {ingredient && (
+            <Image
+              src={ingredient}
+              alt={`The raw ingredient of ${name.toLowerCase()}`}
+              width={1024}
+              height={1024}
+              sizes="(min-width: 1024px) 45vw, 100vw"
+              className="mt-6 aspect-3/2 w-full bg-sand object-cover"
+            />
+          )}
           <dl className="mt-8 border-t border-line pt-6">
             <dt className="text-sm font-bold">Ingredients</dt>
             <dd className="mt-2 text-soft">

@@ -27,7 +27,7 @@ const STORY = [
     text: "Pressed oils are pressed once, without heat, and never a second time. A second pass gives more oil, and less of what makes it worth using.",
   },
   {
-    image: "linen",
+    image: "formats",
     title: "The bottle",
     text: "Amber glass keeps the light out. The label says what is inside, how it was made and where.",
   },
@@ -47,21 +47,23 @@ export default async function HomePage() {
   const precaution = cards[ADVISOR_EXAMPLE]?.en?.precautions.find((line) => /pregnan/i.test(line));
   return (
     <>
-      <section className="on-dark relative grid min-h-[min(44rem,88svh)] bg-forest text-ivory md:items-center">
-        <Image
-          src="/images/scenes/hero.webp"
-          alt="A LEAFY argan oil bottle on pale stone"
-          fill
-          preload
-          fetchPriority="high"
-          sizes="100vw"
-          className="object-cover object-[72%_50%]"
-        />
-        <div
-          aria-hidden
-          className="absolute inset-0 bg-linear-to-t from-forest via-forest/55 via-35% to-transparent md:bg-linear-to-r md:from-forest md:via-forest/70 md:via-35% md:to-transparent"
-        />
-        <div className="relative shell flex flex-col justify-end py-10 md:py-24">
+      <section className="on-dark relative bg-forest text-ivory md:grid md:min-h-[min(44rem,88svh)] md:items-center">
+        <div className="relative h-[52svh] md:absolute md:inset-0 md:h-auto">
+          <Image
+            src="/images/scenes/hero.webp"
+            alt="LEAFY argan and prickly pear seed oils on pale stone"
+            fill
+            preload
+            fetchPriority="high"
+            sizes="(min-width: 768px) 100vw, 200vw"
+            className="object-cover object-[78%_100%] md:object-[72%_50%]"
+          />
+          <div
+            aria-hidden
+            className="absolute inset-0 bg-linear-to-r from-forest via-forest/60 via-32% to-transparent to-62% max-md:hidden"
+          />
+        </div>
+        <div className="relative shell py-10 md:py-24">
           <h1 className="max-w-[11ch] text-3xl">From soil to oil</h1>
           <p className="mt-5 max-w-md text-mist">
             {products.length} oils from Fès. Pressed once, bottled in amber glass, and explained
@@ -162,7 +164,28 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <section className="shell pb-20 md:pb-28">
+      <section className="on-dark grid bg-forest text-ivory md:grid-cols-2">
+        <Image
+          src="/images/scenes/zellige.webp"
+          alt=""
+          width={1200}
+          height={1200}
+          sizes="(min-width: 768px) 50vw, 100vw"
+          className="aspect-4/3 size-full object-cover md:aspect-auto md:max-h-[36rem]"
+        />
+        <div className="self-center px-5 py-16 md:px-16">
+          <h2 className="text-2xl md:text-3xl">Made in Fès</h2>
+          <p className="mt-5 max-w-md text-mist">
+            LEAFY is a small brand in a city of craftspeople, where the tiles on the walls are still
+            cut by hand. We pack every order here and bring it to doors in Fès and Meknès for free.
+          </p>
+          <TextLink href="/delivery" className="mt-6 inline-block py-2">
+            How delivery works
+          </TextLink>
+        </div>
+      </section>
+
+      <section className="shell py-20 md:py-28">
         <div className="grid gap-x-12 gap-y-6 border-t border-forest pt-6 md:grid-cols-3">
           {[
             [

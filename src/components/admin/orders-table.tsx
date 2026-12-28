@@ -197,7 +197,7 @@ export function OrdersTable({ orders }: { orders: OrderRow[] }) {
               <tr
                 className={`border-b border-line ${open === order.id ? "bg-ivory" : "hover:bg-ivory"}`}
               >
-                <td className="px-3">
+                <td className="px-3 whitespace-nowrap">
                   <button
                     type="button"
                     aria-expanded={open === order.id}
