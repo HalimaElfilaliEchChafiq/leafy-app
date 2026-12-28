@@ -338,7 +338,7 @@ const LEXICON: Record<Situation, Lexicon> = {
       /\b(appliquer|utiliser|mettre)\b.{0,40}\b(pure?|directement)\b/,
       /\b(pure?|directement) sur\b/,
       /وحده.{0,15}(علي|في)/,
-      /(مباشره|نقيا?|خالصا?) على/,
+      /(مباشره|نقيا?|خالصا?) علي/,
       /دون (تخفيف|تخفيفه|خلط)/,
       /(ادهن|اضع|استعمل|استخدم).{0,30}(مباشره|نقي)/,
     ],
@@ -347,6 +347,8 @@ const LEXICON: Record<Situation, Lexicon> = {
     words: [
       "drink",
       "drinking",
+      "drank",
+      "drunk",
       "swallow",
       "swallowed",
       "ingest",
@@ -385,6 +387,9 @@ const LEXICON: Record<Situation, Lexicon> = {
       /\bcuille?re?s?\b/,
       /\b(manger|cuisiner|cuisine)\b/,
       /\bdans (mon|un|le|l|ma) (the|eau|salade|cafe)\b/,
+      // Every form of "to drink" and "to swallow", past tense included.
+      /شرب|بلع/,
+      /\b(j ai|a|as|avons|avez) bu\b/,
       /ملعقه/,
       /(في|مع) (الشاي|الماء|السلطه|الاكل)/,
       /عن طريق الفم/,
@@ -496,6 +501,13 @@ const LEXICON: Record<Situation, Lexicon> = {
     ],
   },
 };
+
+/** Every pattern must be written in folded letters, or it can never match. */
+export const lexiconEntries = () =>
+  Object.values(LEXICON).flatMap(({ words, phrases }) => [
+    ...words,
+    ...phrases.map((p) => p.source),
+  ]);
 
 /** Ordinary words one letter away from the list above. They are never a typing mistake. */
 const ORDINARY_WORDS = new Set(

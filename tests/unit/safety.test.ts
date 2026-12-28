@@ -6,11 +6,13 @@ import {
   detectSituations,
   generalPrecautions,
   hasForbiddenClaim,
+  lexiconEntries,
   needsProfessional,
   situationNotes,
   SITUATIONS,
   type Situation,
 } from "@/core/safety";
+import { fold } from "@/core/text";
 import { cards, catalog, LANGUAGES, product, sections } from "../helpers";
 
 const avoided = (s: Situation, lang: "en" | "fr" | "ar" = "en") =>
@@ -102,7 +104,17 @@ describe("situations", () => {
     ["livraison dans ma ville, bouteille en verre", []],
     ["je suis encainte", ["pregnancy"]],
     ["my skin has a wounnd", ["medical"]],
+    ["شربت شوية ديال زيت الخروع", ["ingestion"]],
+    ["I drank some castor oil", ["ingestion"]],
+    ["j'ai bu de l'huile de ricin", ["ingestion"]],
+    ["أريد وضع زيت القرنفل مباشرة على الجلد", ["undiluted"]],
   ])("%s", (text, expected) => expect(detectSituations(text)).toEqual(expected));
+  it("writes every pattern in folded letters", () => {
+    for (const entry of lexiconEntries()) {
+      const letters = entry.match(/[\p{L}]+/gu) ?? [];
+      for (const word of letters) if (/[^\x00-\x7f]/.test(word)) expect(fold(word)).toBe(word);
+    }
+  });
   it("sends the right people to a professional", () => {
     expect(needsProfessional(["pregnancy"])).toBe(true);
     expect(needsProfessional(["undiluted", "clogged-pores"])).toBe(false);
