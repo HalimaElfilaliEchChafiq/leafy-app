@@ -54,7 +54,7 @@ function html(product: Product, format: FormatId, volume: number): string {
   const longest = Math.max(...lines.map((line) => line.length));
   const size = Math.min(
     h * (jar ? 0.2 : note && lines.length > 1 ? 0.13 : 0.155),
-    (w * 0.52) / (longest * 0.5),
+    (w * 0.44) / (longest * 0.5),
   );
   const kind = product.id === "shea-butter" ? "Butter" : KIND_LABELS[product.kind];
   return `<style>
@@ -68,6 +68,17 @@ function html(product: Product, format: FormatId, volume: number): string {
   .foot b{color:${accent}}
   </style><div class=logo>LEAFY</div><div><h1>${lines.join("<br>")}</h1>${note && !jar ? `<div class=note>${note}</div>` : ""}<i>${product.latin}</i></div><div class=foot><b>${kind}</b><br>${volume} ml${jar ? " &nbsp; " : "<br>"}Fès, Morocco</div>`;
 }
+
+/** The bottle of the blend builder: pale glass and a narrow, empty label that the page writes on. */
+const BLEND = {
+  id: "blend",
+  format: "classic-50",
+  label: "blend.classic-50.png",
+  tint: "#fffaf0",
+  glass: "#f6dfb8",
+  arc: 86,
+  span: [1.25, 4.95],
+} as const;
 
 async function main() {
   const catalog = loadCatalogFile();
@@ -91,9 +102,14 @@ async function main() {
         essential: product.kind === "essential",
       });
     }
-  writeFileSync(join(OUT, "jobs.json"), JSON.stringify(jobs, null, 1));
+  await page.setViewportSize({ width: 900, height: 1150 });
+  await page.setContent(
+    `<style>body{margin:0;height:100vh;background:${GREEN}}i{position:absolute;inset:3% 0;border:solid ${GOLD};border-width:4px 0}</style><i></i>`,
+  );
+  await page.screenshot({ path: join(OUT, BLEND.label) });
+  writeFileSync(join(OUT, "jobs.json"), JSON.stringify([...jobs, BLEND], null, 1));
   await browser.close();
-  console.info(`${jobs.length} labels in ${OUT}`);
+  console.info(`${jobs.length + 1} labels in ${OUT}`);
 }
 
 await main();

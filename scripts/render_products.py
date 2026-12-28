@@ -143,14 +143,16 @@ def build_body(fmt: str, tint: str, glass: bpy.types.Material) -> float:
     return top
 
 
-def build_label(fmt: str, image_path: Path) -> None:
+def build_label(job: dict, image_path: Path) -> None:
+    fmt = job["format"]
+    arc = math.radians(job["arc"]) if "arc" in job else LABEL_ARC
     radius = BODIES[fmt][0] + LABEL_GAP
-    bottom, top = LABELS[fmt]
+    bottom, top = job.get("span", LABELS[fmt])
     columns = 96
     verts, faces, coords = [], [], []
     for i in range(columns + 1):
         # The camera looks along +Y, so the front of the bottle faces -Y.
-        angle = -math.pi / 2 - LABEL_ARC / 2 + LABEL_ARC * i / columns
+        angle = -math.pi / 2 - arc / 2 + arc * i / columns
         x, y = radius * math.cos(angle), radius * math.sin(angle)
         verts += [(x, y, bottom), (x, y, top)]
         coords += [(i / columns, 0.0), (i / columns, 1.0)]
@@ -283,11 +285,12 @@ def main() -> None:
         clear_scene()
         device = configure(args)
         build_studio(job["format"])
-        glass = material("Glass", Base_Color=srgb("#7a3a08" if job["format"] != "jar-30" else "#8f4a10"), Roughness=0.03, IOR=1.5)
+        amber = "#7a3a08" if job["format"] != "jar-30" else "#8f4a10"
+        glass = material("Glass", Base_Color=srgb(job.get("glass", amber)), Roughness=0.03, IOR=1.5)
         glass.node_tree.nodes["Principled BSDF"].inputs["Transmission Weight"].default_value = 1.0
         gold = material("Gold", Base_Color=srgb("#d9b24a"), Metallic=1.0, Roughness=0.24)
         top = build_body(job["format"], job["tint"], glass)
-        build_label(job["format"], args.labels / job["label"])
+        build_label(job, args.labels / job["label"])
         build_cap(job["format"], top, gold)
         bpy.context.scene.render.filepath = str(target.resolve())
         bpy.ops.render.render(write_still=True)

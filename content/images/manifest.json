@@ -1,23 +1,51 @@
 {
   "scenes": {
-    "model": "FLUX.2 [klein] 4B",
-    "licence": "Apache-2.0",
-    "weights": "flux-2-klein-4b-Q8_0.gguf",
-    "textEncoder": "Qwen3-4B-Q4_K_M.gguf",
-    "vae": "flux2-vae.safetensors",
-    "runner": "stable-diffusion.cpp",
-    "steps": 4,
-    "cfgScale": 1,
     "promptsAndSeeds": "content/images/prompts.json",
-    "used": {
-      "hero.webp, share.jpg": ["stone"],
-      "kernels.webp": ["kernels"],
-      "press.webp": ["press"],
-      "zellige.webp": ["zellige"],
-      "almond.webp": ["almond"],
-      "black-seed.webp": ["black-seed"],
-      "rose.webp": ["rose"]
-    }
+    "models": [
+      {
+        "model": "FLUX.2 [klein] 4B",
+        "licence": "Apache-2.0",
+        "weights": "flux-2-klein-4b-Q8_0.gguf",
+        "textEncoder": "Qwen3-4B-Q4_K_M.gguf",
+        "vae": "flux2-vae.safetensors",
+        "runner": "stable-diffusion.cpp",
+        "steps": 4,
+        "cfgScale": 1,
+        "used": {
+          "hero.webp, share.jpg": [
+            "stone"
+          ],
+          "kernels.webp": [
+            "kernels"
+          ]
+        }
+      },
+      {
+        "model": "Z-Image-Turbo",
+        "licence": "Apache-2.0",
+        "weights": "z_image_turbo-Q6_K.gguf",
+        "textEncoder": "Qwen3-4B-Q4_K_M.gguf",
+        "vae": "ae.safetensors",
+        "runner": "stable-diffusion.cpp",
+        "used": {
+          "press.webp": [
+            "press"
+          ],
+          "zellige.webp": [
+            "zellige"
+          ],
+          "almond.webp": [
+            "almond"
+          ],
+          "black-seed.webp": [
+            "black-seed"
+          ],
+          "rose.webp": [
+            "rose"
+          ]
+        }
+      }
+    ]
   },
   "products": {
     "renderer": "Blender 5.3.1, Cycles",

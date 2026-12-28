@@ -68,12 +68,33 @@ async function compose(scene: string | Buffer, placed: Placed[]) {
   return sharp(await image.composite(layers.flat()).png().toBuffer());
 }
 
+/** Outline of the clear bottle in its 1600 px render, and the pool of shadow it stands in. */
+const CLEAR_BOTTLE =
+  Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1600">
+  <defs><filter id="soft" x="-40%" y="-80%" width="180%" height="260%"><feGaussianBlur stdDeviation="50"/></filter></defs>
+  <ellipse cx="815" cy="1400" rx="415" ry="90" fill-opacity=".92" filter="url(#soft)"/>
+  <path d="M658 238 654 246V458L668 468 671 480 661 500 647 520 628 540 608 560 589 580 572 600 559 620 550 640 543 660 539 680 536 720V1240L538 1340 541 1360 548 1380 562 1400 590 1420 649 1440 710 1448H896L959 1440 1016 1420 1038 1400 1052 1380 1059 1360 1062 1340 1063 1240V780L1061 680 1057 660 1050 640 1041 620 1028 600 1011 580 991 560 972 540 953 520 939 500 929 480 932 468 946 458V246L942 238Z"/></svg>`);
+
+/** The empty bottle of the blend builder: the page draws the oils and the label over it. */
+async function clearBottle(to: string) {
+  const cut = await sharp(join(products, "blend.classic-50.png"))
+    .ensureAlpha()
+    .composite([{ input: CLEAR_BOTTLE, blend: "dest-in" }])
+    .png()
+    .toBuffer();
+  await sharp(cut)
+    .extract({ left: 200, top: 220, width: 1200, height: 1380 })
+    .resize(900)
+    .webp({ quality: 82, effort: 6 })
+    .toFile(to);
+}
+
 async function main() {
   mkdirSync(out, { recursive: true });
   const web = (name: string) => join(out, `${name}.webp`);
   const hero = await compose("stone", [
-    { file: "prickly-pear-seed.classic-30", x: 0.79, base: 0.835, height: 0.5 },
-    { file: "argan.pipette-30", x: 0.645, base: 0.86, height: 0.65 },
+    { file: "prickly-pear-seed.classic-30", x: 0.77, base: 0.835, height: 0.41 },
+    { file: "argan.pipette-30", x: 0.65, base: 0.86, height: 0.53 },
   ]);
   await hero.clone().webp({ quality: QUALITY }).toFile(web("hero"));
   await hero
@@ -90,19 +111,11 @@ async function main() {
     { file: "coconut.jar-30", x: 0.5, base: 0.88, height: 0.2 },
   ]);
   await formats.webp({ quality: QUALITY }).toFile(web("formats"));
-  await sharp(join(scenes, "kernels.png")).webp({ quality: QUALITY }).toFile(web("kernels"));
-  for (const name of ["zellige", "almond", "black-seed", "rose"])
+  for (const name of ["kernels", "press", "zellige", "almond", "black-seed", "rose"])
     await sharp(join(scenes, `${name}.png`))
       .webp({ quality: QUALITY })
       .toFile(web(name));
-  // Cropped to the press itself.
-  const press = sharp(join(scenes, "press.png"));
-  const { width, height } = await press.metadata();
-  const top = Math.round(height * 0.14);
-  await press
-    .extract({ left: 0, top, width: Math.round(width * 0.86), height: height - top })
-    .webp({ quality: QUALITY })
-    .toFile(web("press"));
+  await clearBottle(web("blend-bottle"));
   console.info(`Scenes in ${out}`);
 }
 await main();

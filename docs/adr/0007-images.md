@@ -12,6 +12,17 @@ There are no product photographs. The catalogue needs 69 pictures that look like
 - **Scenes:** ingredients and backgrounds come from an open-weight image model that runs locally. Prompts, seeds and the model version are in `content/images/`. No people, brands or text.
 - Rendered bottles are placed into generated backgrounds for the banner.
 
+Two image models drew the same ten scenes, and a reviewer who did not know which was which chose the better picture of each pair.
+
+| Model             | Pairs won | Time per picture |
+| ----------------- | --------- | ---------------- |
+| Z-Image-Turbo     | 7 of 10   | 115 to 160 s     |
+| FLUX.2 [klein] 4B | 3 of 10   | 148 to 248 s     |
+
+Z-Image-Turbo is the default. FLUX.2 kept the two scenes on the site where it won: the stone of the banner and the argan kernels.
+
+The blend builder shows a clear bottle from the same Blender scene. The page draws the oils and the label over it, so the preview follows the sliders without a new render.
+
 Denoising runs on the graphics card. On the reference laptop this reduced one 2048 px picture from 155 to about 10 seconds.
 
 ## Consequences
