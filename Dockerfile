@@ -8,7 +8,7 @@ FROM base AS deps
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
     pnpm install --frozen-lockfile --store-dir /pnpm/store \
-    --config.fetch-retries=8 --config.fetch-timeout=300000 --config.network-concurrency=12
+    --config.fetch-retries=8 --config.fetch-timeout=300000
 
 # Also used by the test and dev profiles.
 FROM deps AS source

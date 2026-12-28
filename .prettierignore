@@ -11,3 +11,7 @@ CLAUDE.md
 AGENTS.md
 skills-lock.json
 tests/eval/*.yaml
+storybook-static
+renders
+test-results
+dist

@@ -19,6 +19,7 @@ out/
 dist/
 renders/
 storybook-static/
+.storybook/storybook.lock
 next-env.d.ts
 *.tsbuildinfo
 .venv/
