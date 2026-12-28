@@ -70,3 +70,5 @@ A second build, with the packages already downloaded, takes 71 seconds.
 | Line coverage, core and server                    | 88.3%  |
 | Branch coverage, core and server                  | 89.5%  |
 | Mutation score, core rules (`pnpm test:mutation`) | 82.4%  |
+
+The mutation score covers prices, blends, cart, orders, quiz and precautions. It leaves out the word lists that recognise a situation or an oil name, because a changed synonym is data, not logic. Example sentences in `tests/unit/situations.test.ts` and the question sets cover those lists.

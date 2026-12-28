@@ -179,7 +179,7 @@ pnpm build
 pnpm test:e2e
 ```
 
-There are 281 unit and integration tests, 47 browser tests on desktop and phone sizes with accessibility checks, and 22 component stories. CI also scans for secrets and known vulnerabilities, starts the Docker stack on a clean machine and checks the links of this page. See [CONTRIBUTING.md](CONTRIBUTING.md).
+There are 377 unit and integration tests, 47 browser tests on desktop and phone sizes with accessibility checks, and 22 component stories. CI also scans for secrets and known vulnerabilities, starts the Docker stack on a clean machine and checks the links of this page. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Project structure
 
