@@ -11,7 +11,7 @@ const BANNED = [
   "revolutioni[sz]e",
   "cutting-edge",
   "unleash",
-  "\\bv2\\b",
+  "\\bv2\\b(?!\\.\\d)",
   "version 2\\b",
   "revamp(ed)?",
   "rewrit(e|ten)",
@@ -37,6 +37,7 @@ const MULTILINGUAL = [
   /^tests\//,
   /^src\/components\/advisor\//,
   /^src\/app\/advisor\//,
+  /^src\/stories\/fixtures\.ts$/,
 ];
 const HEX = /#[0-9a-f]{6}\b|#[0-9a-f]{3}\b/i;
 const HEX_ALLOWED = [

@@ -1,4 +1,5 @@
 {
   "printWidth": 100,
+  "tailwindStylesheet": "./src/app/globals.css",
   "plugins": ["prettier-plugin-tailwindcss"]
 }

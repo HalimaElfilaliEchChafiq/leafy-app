@@ -17,6 +17,7 @@ node_modules/
 .next/
 out/
 dist/
+renders/
 storybook-static/
 next-env.d.ts
 *.tsbuildinfo
