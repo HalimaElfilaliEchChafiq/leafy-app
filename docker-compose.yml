@@ -1,0 +1,22 @@
+name: leafy
+
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: leafy
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-leafy}
+      POSTGRES_DB: leafy
+    ports:
+      - "127.0.0.1:${DB_PORT:-5455}:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U leafy -d leafy"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    mem_limit: 512m
+
+volumes:
+  db-data:
