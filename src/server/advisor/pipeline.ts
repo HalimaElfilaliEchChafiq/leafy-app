@@ -303,12 +303,9 @@ export async function answerQuestion(
       );
     if (situations.some((s) => s === "medical" || s === "hair-growth"))
       sentences.push(say.notMedicine);
-    if (products.length > 0)
-      sentences.push(
-        products.some((p) => p.status === "no-information")
-          ? say.noInformation(concern)
-          : say.others,
-      );
+    if (products.some((p) => p.status === "no-information"))
+      sentences.push(say.noInformation(concern));
+    else if (products.some((p) => !mentioned.includes(p.id))) sentences.push(say.others);
     else if (sentences.length === 0) sentences.push(say.noInformation(concern));
     const precautions = [...quoted, ...notes];
     if (precautions.length > 0) sentences.push(say.guideSays);
