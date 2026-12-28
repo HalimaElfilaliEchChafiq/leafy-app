@@ -32,16 +32,17 @@ const FRENCH =
 /** The knowledge base and the advisor work in three languages by design. */
 const MULTILINGUAL = [
   /^content\//,
-  /^src\/core\/(safety|kb|language|mentions|text|pricing|search)\.ts$/,
+  /^src\/core\/(safety|situations|kb|language|mentions|text|pricing|search)\.ts$/,
   /^src\/server\/advisor\/phrases\.ts$/,
   /^tests\//,
+  /^scripts\/evaluate\.ts$/,
   /^src\/components\/advisor\//,
   /^src\/app\/advisor\//,
   /^src\/stories\/fixtures\.ts$/,
 ];
 const HEX = /#[0-9a-f]{6}\b|#[0-9a-f]{3}\b/i;
 const HEX_ALLOWED = [
-  /^src\/app\/globals\.css$/,
+  /^src\/app\/(globals\.css|icon\.svg)$/,
   /^scripts\/render\//,
   /^src\/lib\/tokens\.ts$/,
   /^docs\//,

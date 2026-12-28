@@ -163,7 +163,10 @@ export function Catalogue({ products, formats }: Props) {
         </div>
       </div>
 
-      <section aria-label="Oils">
+      <section aria-labelledby="oils-heading">
+        <h2 id="oils-heading" className="sr-only">
+          Oils
+        </h2>
         <div className="flex min-h-11 flex-wrap items-center gap-x-4 gap-y-2 border-b border-line pb-3">
           <p role="status" className="text-sm text-soft">
             {shown.length} of {products.length} oils

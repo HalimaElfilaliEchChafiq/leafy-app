@@ -1,16 +1,45 @@
-/** Mobile Lighthouse scores of the production build. The median of three runs is reported. */
+/**
+ * Mobile Lighthouse scores of the production build. The median of three runs is reported.
+ * Starts its own server on the build, or measures LIGHTHOUSE_URL when it is set.
+ */
+import { spawn } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { chromium } from "@playwright/test";
 import * as chromeLauncher from "chrome-launcher";
 import lighthouse from "lighthouse";
 
-const BASE = process.env.LIGHTHOUSE_URL ?? "http://localhost:3400";
+const PORT = 3420;
+const BASE = process.env.LIGHTHOUSE_URL ?? `http://localhost:${PORT}`;
 const PAGES = { home: "/", product: "/oils/argan", shop: "/shop", advisor: "/advisor" };
 const CATEGORIES = ["performance", "accessibility", "best-practices", "seo"] as const;
 const RUNS = 3;
 const MINIMUM = Number(process.env.LIGHTHOUSE_MIN ?? 95);
 const OUT = "reports";
 const median = (values: number[]) => values.sort((a, b) => a - b)[Math.floor(values.length / 2)]!;
+
+const server = process.env.LIGHTHOUSE_URL
+  ? null
+  : spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", String(PORT)], {
+      env: {
+        ...process.env,
+        DATABASE_URL: process.env.DATABASE_URL ?? "postgres://leafy:leafy@localhost:5455/leafy_e2e",
+        SITE_URL: BASE,
+        LLM_PROVIDER: "none",
+      },
+      stdio: "ignore",
+    });
+process.on("exit", () => server?.kill());
+const START_ATTEMPTS = 60;
+for (let i = 0; i < START_ATTEMPTS; i++) {
+  if (
+    await fetch(`${BASE}/api/health`).then(
+      (r) => r.ok,
+      () => false,
+    )
+  )
+    break;
+  await new Promise((resolve) => setTimeout(resolve, 500));
+}
 
 const chrome = await chromeLauncher.launch({
   chromePath: chromium.executablePath(),
@@ -64,3 +93,4 @@ if (low.length > 0) {
   console.error(`Below ${MINIMUM}: ${low.join(", ")}`);
   process.exit(1);
 }
+process.exit(0);

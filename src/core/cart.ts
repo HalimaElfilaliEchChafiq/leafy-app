@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "./zod";
 import { BLEND_FORMATS, MAX_OILS } from "./blend";
 import { FORMAT_IDS } from "./catalog";
 
