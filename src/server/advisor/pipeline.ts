@@ -1,0 +1,327 @@
+import type { Language } from "@/core/catalog";
+import { detectLanguage } from "@/core/language";
+import { findOutsideOils } from "@/core/mentions";
+import {
+  assess,
+  detectSituations,
+  needsProfessional,
+  SITUATIONS,
+  situationNotes,
+  type Precaution,
+  type Situation,
+  type Status,
+} from "@/core/safety";
+import type { Passage } from "../knowledge";
+import { checkPicks, checkText, guideReason, type CatalogueContext, type Removal } from "./check";
+import { MAX_PICKS, type AdvisorModel, type Draft } from "./model";
+import { joinNames, PHRASES } from "./phrases";
+
+export type Source = { slug: string; lang: Language; heading: string; part: Passage["part"] };
+export type AnswerProduct = {
+  id: string;
+  reason: string;
+  status: Status;
+  precautions: Precaution[];
+};
+export type Answer = {
+  lang: Language;
+  kind: "answer" | "warning" | "not-in-catalogue" | "off-topic" | "unknown";
+  text: string;
+  /** Precautions quoted word for word from the guide. */
+  precautions: (Precaution & { productId?: string })[];
+  products: AnswerProduct[];
+  situations: Situation[];
+  professional: string | null;
+  sources: Source[];
+  removed: Removal[];
+  /** "model" when a language model wrote the text, "guide" when it is quoted. */
+  writtenBy: "model" | "guide" | "rules";
+  timings: Record<string, number>;
+};
+
+export type StepId = "found" | "precaution" | "catalogue" | "answer";
+export type Step =
+  | { id: "found"; headings: string[] }
+  | { id: "precaution"; situations: Situation[]; lines: string[] }
+  | { id: "catalogue"; kept: string[]; removed: Removal[]; missing: string[] }
+  | { id: "answer" };
+
+export type AdvisorDeps = {
+  context: CatalogueContext;
+  /** General precautions of the guide, per language. */
+  general: Record<Language, string[]>;
+  prices: (id: string) => string;
+  search: (question: string, lang: Language) => Promise<Passage[]>;
+  model: AdvisorModel | null;
+};
+export type Question = { text: string; history?: string[]; lang?: Language };
+
+/** Situations the model may add. It can only make the answer more careful. */
+const MODEL_MAY_ADD: Situation[] = ["pregnancy", "breastfeeding", "children"];
+const LISTED_OILS = 8;
+
+async function safeDraft(
+  deps: AdvisorDeps,
+  question: Question,
+  lang: Language,
+  passages: Passage[],
+): Promise<Draft | null> {
+  if (!deps.model) return null;
+  try {
+    return await deps.model.draft({
+      question: question.text,
+      history: question.history ?? [],
+      lang,
+      passages,
+      products: [...deps.context.products.values()].map((p) => ({
+        id: p.id,
+        name: p.name[lang],
+        prices: deps.prices(p.id),
+      })),
+    });
+  } catch (error) {
+    console.warn("Model unavailable, quoting the guide:", (error as Error).message);
+    return null;
+  }
+}
+
+/** Without a model: the oils the customer named, or the oils of the best passages. */
+function picksFromPassages(
+  passages: Passage[],
+  mentioned: string[],
+  context: CatalogueContext,
+): Draft["products"] {
+  const aboutOils = passages[0]?.kind === "card";
+  const cards = aboutOils ? passages.filter((p) => p.kind === "card").map((p) => p.slug) : [];
+  const ids = mentioned.length > 0 ? mentioned : cards;
+  return [...new Set(ids)]
+    .filter((id) => context.products.has(id))
+    .slice(0, MAX_PICKS)
+    .map((id) => ({ id, reason: "" }));
+}
+
+function quotePassage(passage: Passage): string {
+  const [, ...body] = passage.content.split("\n");
+  return body
+    .map((line) => line.replace(/^\s*(?:- |#+ )/, "").trim())
+    .filter(Boolean)
+    .join("\n");
+}
+
+export async function answerQuestion(
+  deps: AdvisorDeps,
+  question: Question,
+  onStep: (step: Step) => void = () => {},
+): Promise<Answer> {
+  const started = performance.now();
+  const timings: Record<string, number> = {};
+  const mark = (name: string, since: number) =>
+    (timings[name] = Math.round(performance.now() - since));
+  const { context } = deps;
+  const history = question.history ?? [];
+  const lang =
+    question.lang ??
+    detectLanguage(question.text, history.length ? detectLanguage(history.at(-1)!) : "en");
+  const say = PHRASES[lang];
+  const nameOf = (id: string) =>
+    say.oil(context.products.get(id)!.name[lang].replace(/ \(.*\)$/, ""));
+
+  // Rules first: what the customer told us, now or earlier, and which oils they name.
+  const fromRules = detectSituations([...history, question.text].join(" . "));
+  let mentioned = context.findProducts(question.text);
+  const missing = findOutsideOils(question.text, context.knownWords);
+
+  const searching = performance.now();
+  const found = await deps.search(question.text, lang);
+  // An oil named by the customer always brings its own card, with its precautions.
+  const own = found.filter((p) => mentioned.includes(p.slug));
+  const passages = [...own, ...found.filter((p) => !own.includes(p))];
+  mark("search", searching);
+  onStep({
+    id: "found",
+    headings: (own.length ? own : passages).slice(0, 2).map((p) => p.heading),
+  });
+
+  const base = {
+    lang,
+    sources: [] as Source[],
+    precautions: [],
+    products: [],
+    removed: [] as Removal[],
+    timings,
+  };
+  const finish = (
+    answer: Omit<Answer, keyof typeof base | "situations" | "professional"> & Partial<Answer>,
+  ): Answer => {
+    mark("total", started);
+    onStep({ id: "answer" });
+    return { ...base, situations: fromRules, professional: null, ...answer };
+  };
+
+  if (missing.length > 0 && mentioned.length === 0) {
+    onStep({ id: "precaution", situations: fromRules, lines: [] });
+    onStep({ id: "catalogue", kept: [], removed: [], missing });
+    return finish({
+      kind: "not-in-catalogue",
+      text: say.notInCatalogue(joinNames(missing, lang)),
+      professional: needsProfessional(fromRules) ? say.professional : null,
+      writtenBy: "rules",
+    });
+  }
+
+  const linesFor = (ids: string[], situations: Situation[]) =>
+    ids.flatMap((id) =>
+      assess(context.cards[id] ?? {}, situations, lang).precautions.map((p) => ({
+        ...p,
+        productId: id,
+      })),
+    );
+  if (fromRules.length > 0) {
+    onStep({
+      id: "precaution",
+      situations: fromRules,
+      lines: linesFor(mentioned, fromRules).map((p) => p.text),
+    });
+  }
+
+  const drafting = performance.now();
+  const draft = await safeDraft(deps, question, lang, passages);
+  mark("model", drafting);
+
+  const situations = SITUATIONS.filter(
+    (s) => fromRules.includes(s) || (MODEL_MAY_ADD.includes(s) && draft?.situations.includes(s)),
+  );
+  if (fromRules.length === 0) {
+    onStep({
+      id: "precaution",
+      situations,
+      lines: linesFor(mentioned, situations).map((p) => p.text),
+    });
+  }
+
+  const unrelated = draft?.subject === "unrelated" && draft.products.length === 0;
+  if (unrelated && situations.length === 0 && mentioned.length === 0) {
+    onStep({ id: "catalogue", kept: [], removed: [], missing: [] });
+    return finish({ kind: "off-topic", text: say.offTopic, writtenBy: "rules" });
+  }
+
+  const checking = performance.now();
+  if (mentioned.length === 0 && history.length > 0 && situations.length > 0) {
+    // "And for me, is it fine?" refers to the oil named just before.
+    mentioned = context.findProducts(history.at(-1)!);
+  }
+  const suggested = draft ? draft.products : picksFromPassages(passages, mentioned, context);
+  const { kept, removed } = checkPicks(suggested, situations, lang, context);
+  const refused = mentioned.filter(
+    (id) => assess(context.cards[id] ?? {}, situations, lang).status === "avoid",
+  );
+  for (const id of refused)
+    if (!removed.some((r) => r.id === id)) removed.push({ id, why: "precaution" });
+  mark("check", checking);
+  onStep({ id: "catalogue", kept: kept.map((k) => k.id), removed, missing });
+
+  const products = kept.map(({ id, reason, assessment }) => ({
+    id,
+    // Where safety matters, the reason is the guide's own line.
+    reason: situations.length > 0 || !reason ? guideReason(context.cards[id]!, lang) : reason,
+    ...assessment,
+  }));
+  const sourceOf = (p: Passage): Source => ({
+    slug: p.slug,
+    lang: p.lang,
+    heading: p.heading,
+    part: p.part,
+  });
+
+  if (situations.length > 0) {
+    const quoted = linesFor(mentioned, situations);
+    const notes = situationNotes(deps.general[lang], situations).map((text) => ({
+      text,
+      lang,
+      slug: "section-4",
+    }));
+    const concern = joinNames(
+      situations.map((s) => say.situations[s]),
+      lang,
+    );
+    const ruledOut = [...context.products.keys()].filter(
+      (id) => assess(context.cards[id] ?? {}, situations, lang).status === "avoid",
+    );
+    const sentences: string[] = [];
+    if (refused.length > 0) sentences.push(say.no(joinNames(refused.map(nameOf), lang)));
+    else if (quoted.length > 0) sentences.push(say.careful(joinNames(mentioned.map(nameOf), lang)));
+    else if (ruledOut.length > 0)
+      sentences.push(
+        say.avoidList(concern, joinNames(ruledOut.slice(0, LISTED_OILS).map(nameOf), lang)),
+      );
+    if (situations.some((s) => s === "medical" || s === "hair-growth"))
+      sentences.push(say.notMedicine);
+    if (products.length > 0)
+      sentences.push(
+        products.some((p) => p.status === "no-information")
+          ? say.noInformation(concern)
+          : say.others,
+      );
+    else if (sentences.length === 0) sentences.push(say.noInformation(concern));
+    const precautions = [...quoted, ...notes];
+    if (precautions.length > 0) sentences.push(say.guideSays);
+    return finish({
+      kind: "warning",
+      text: sentences.join(" "),
+      precautions,
+      products,
+      situations,
+      professional: needsProfessional(situations) ? say.professional : null,
+      sources: [
+        ...[...new Set(quoted.map((p) => p.productId))].map((id): Source => {
+          const line = quoted.find((p) => p.productId === id)!;
+          return {
+            slug: id,
+            lang: line.lang,
+            heading: context.products.get(id)!.name[line.lang],
+            part: "precautions",
+          };
+        }),
+        ...(notes.length > 0
+          ? [{ slug: "section-4", lang, heading: "LEAFY", part: "body" as const }]
+          : []),
+      ],
+      removed,
+      writtenBy: "rules",
+    });
+  }
+
+  const evidence = [
+    question.text,
+    ...passages.map((p) => p.content),
+    ...products.map((p) => `${nameOf(p.id)} ${deps.prices(p.id)}`),
+    ...mentioned.map(deps.prices),
+  ].join("\n");
+  const allowed = [...products.map((p) => p.id), ...mentioned];
+  const cited = passages.filter((p) => allowed.includes(p.slug) || p.kind !== "card");
+  const sources = (cited.length ? cited : passages).slice(0, 3).map(sourceOf);
+
+  if (draft?.answered && checkText(draft.reply, evidence, allowed, context) === null) {
+    return finish({
+      kind: "answer",
+      text: draft.reply.trim(),
+      products,
+      sources,
+      removed,
+      writtenBy: "model",
+    });
+  }
+  const best = passages[0];
+  if (!best || (draft && !draft.answered && products.length === 0)) {
+    return finish({ kind: "unknown", text: say.unknown, writtenBy: "rules", removed });
+  }
+  const showsOils = best.kind === "card" || (draft !== null && products.length > 0);
+  return finish({
+    kind: "answer",
+    text: showsOils ? say.fromGuide : `${say.fromGuide}\n${quotePassage(best)}`,
+    products: showsOils ? products : [],
+    sources: showsOils ? sources : [sourceOf(best)],
+    removed,
+    writtenBy: "guide",
+  });
+}
