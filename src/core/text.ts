@@ -65,3 +65,6 @@ export const FILLER_WORDS = new Set(
     "ما هو هي هل من في علي الي عن مع او اي كيف ماذا انا لي التي الذي هذا هذه زيت الزيت زيوت جيد افضل"
   ).split(" "),
 );
+
+/** Prices and percentages: the customer's own message is no proof for these. */
+export const CLAIMED_NUMBER = /\d+(?:[.,]\d+)?(?=\s*(?:%|٪|mad\b|dhs?\b|dirhams?\b|درهم|دراهم))/gi;

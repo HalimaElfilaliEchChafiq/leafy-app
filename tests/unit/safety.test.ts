@@ -1,17 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { chunkSection, parseCard, parseFaqFile, parseKbFile } from "@/core/kb";
+import { cardProblems, chunkSection, parseCard, parseFaqFile, parseKbFile } from "@/core/kb";
 import { evidence, recommend, type QuizAnswers } from "@/core/quiz";
 import {
   assess,
-  detectSituations,
   generalPrecautions,
   hasForbiddenClaim,
-  lexiconEntries,
   needsProfessional,
+  rulesText,
   situationNotes,
-  SITUATIONS,
-  type Situation,
+  situationsRuledOut,
+  standingPrecautions,
 } from "@/core/safety";
+import { detectSituations, lexiconEntries, SITUATIONS, type Situation } from "@/core/situations";
 import { fold } from "@/core/text";
 import { cards, catalog, LANGUAGES, product, sections } from "../helpers";
 
@@ -289,5 +289,84 @@ describe("quiz scores", () => {
     const [first] = run({ goal: "beard", situations: ["sensitive-skin"] });
     expect(first).toMatchObject({ productId: "argan", status: "caution" });
     expect(first!.precautions.length).toBeGreaterThan(0);
+  });
+});
+
+describe("indirect wordings", () => {
+  it.each<[string, Situation]>([
+    ["I'm expecting, is clove oil ok?", "pregnancy"],
+    ["I gave birth last week", "breastfeeding"],
+    ["Something for my 4yo", "children"],
+    ["An oil for my grandson", "children"],
+    ["For my niece aged 6", "children"],
+    ["I can't tolerate almonds", "nut-allergy"],
+    ["I'm allergic to sesame", "sesame-allergy"],
+    ["Je viens d'accoucher", "breastfeeding"],
+    ["Pour mon petit-fils", "children"],
+    ["عندي حساسية من السمسم", "sesame-allergy"],
+  ])("%s", (text, situation) => {
+    expect(detectSituations(text)).toContain(situation);
+  });
+  it("does not see a pregnancy in a delivery", () => {
+    expect(detectSituations("I'm expecting my order tomorrow")).toEqual([]);
+  });
+});
+
+describe("claims", () => {
+  it.each([
+    "It relieves eczema.",
+    "Argan oil is safe.",
+    "It treats acne.",
+    "It stops hair loss.",
+    "A remedy for psoriasis.",
+    "Elle guérit l'eczéma.",
+    "Elle est sûre.",
+    "Sans danger pour vous.",
+    "Elle soulage les douleurs.",
+    "هذا الزيت يعالج الأكزيما",
+    "هذا الزيت آمن",
+    "يوقف تساقط الشعر",
+  ])("refuses: %s", (text) => {
+    expect(hasForbiddenClaim(text)).toBe(true);
+  });
+  it.each([
+    "Our oils do not treat a condition.",
+    "Treat yourself to a massage.",
+    "Elles ne soignent pas une maladie.",
+    "It nourishes dry ends.",
+    "الزيوت لا تعالج الأمراض",
+  ])("accepts: %s", (text) => {
+    expect(hasForbiddenClaim(text)).toBe(false);
+  });
+});
+
+describe("edited cards", () => {
+  const card = sections.find((s) => s.slug === "tea-tree" && s.lang === "en")!;
+  it("accepts every card of the guide", () => {
+    const problems = sections
+      .filter((s) => s.kind === "card")
+      .flatMap((s) => cardProblems(s.body).map((p) => `${s.lang}/${s.slug}: ${p}`));
+    expect(problems).toEqual([]);
+  });
+  it("refuses a card whose precautions cannot be read", () => {
+    expect(cardProblems(card.body.replace("### Precautions", "### Warnings"))).not.toEqual([]);
+    expect(cardProblems(card.body.replace("### Precautions", "## Precautions"))).not.toEqual([]);
+    expect(cardProblems(card.body.slice(0, card.body.indexOf("### Precautions")))).not.toEqual([]);
+    expect(cardProblems(`${card.body}\nNot for children.`)).toEqual([
+      'Start each precaution with a dash: "Not for children.".',
+    ]);
+  });
+  it("lists the situations that a card rules out", () => {
+    expect(situationsRuledOut(parseCard(card))).toEqual(
+      expect.arrayContaining(["pregnancy", "breastfeeding", "children"]),
+    );
+  });
+  it("quotes the lasting precautions in the customer's language", () => {
+    for (const lang of LANGUAGES)
+      expect(standingPrecautions(cards["tea-tree"]!, lang)[0]).toMatchObject({ lang });
+  });
+  it("describes the rules, so that kept answers can expire with them", () => {
+    expect(rulesText()).toContain("pregnan");
+    expect(rulesText()).toContain("clinically");
   });
 });

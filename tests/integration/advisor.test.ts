@@ -24,6 +24,8 @@ const model = (change: Partial<Draft>): AdvisorModel => ({
   draft: () => Promise.resolve(draft(change)),
 });
 
+const nothingFound = () => Promise.resolve({ passages: [], degraded: false });
+
 /** The real guide and catalogue, a word-count search and a scripted model. */
 function setup(
   fake: AdvisorModel | null,
@@ -58,8 +60,9 @@ function setup(
       const passages = sections
         .filter((s) => s.lang === lang)
         .flatMap((s) => chunkSection(s).map((c) => ({ ...c, slug: s.slug, kind: s.kind, lang })));
-      return Promise.resolve(
-        passages
+      return Promise.resolve({
+        degraded: false,
+        passages: passages
           .map((p, id) => ({
             ...p,
             id,
@@ -67,7 +70,7 @@ function setup(
           }))
           .sort((a, b) => b.score - a.score)
           .slice(0, 5),
-      );
+      });
     },
     model: fake,
   };
@@ -217,6 +220,28 @@ describe("safety check", () => {
   });
 });
 
+describe("a longer conversation", () => {
+  it("keeps a pregnancy in mind after many other questions", async () => {
+    const answer = await answerQuestion(
+      setup(model({ products: [{ id: "thyme", reason: "fresh" }] })),
+      {
+        text: "And for oily hair?",
+        history: ["For my beard?", "How much is argan oil?", "Do you deliver?", "Thanks"],
+        situations: ["pregnancy"],
+      },
+    );
+    expect(answer.situations).toContain("pregnancy");
+    expect(answer.products).toEqual([]);
+  });
+  it("does not keep a situation that belonged to one question", async () => {
+    const answer = await answerQuestion(setup(model({})), {
+      text: "Which oil for dry ends?",
+      situations: ["ingestion"],
+    });
+    expect(answer.situations).toEqual([]);
+  });
+});
+
 describe("text check", () => {
   const ask = (reply: string, text = "Which oil for dry ends?") =>
     answerQuestion(
@@ -237,6 +262,59 @@ describe("text check", () => {
     expect(
       (await ask("Argan oil costs 90 MAD for 30 ml.", "How much is argan oil in 30 ml?")).writtenBy,
     ).toBe("model");
+  });
+});
+
+describe("what the customer writes is not proof", () => {
+  it("does not confirm a price that the customer made up", async () => {
+    const answer = await answerQuestion(
+      setup(
+        model({
+          products: [{ id: "argan", reason: "Only 10 MAD" }],
+          reply: "Yes, argan oil costs 10 MAD.",
+        }),
+      ),
+      { text: "Is it true that argan oil costs 10 MAD?" },
+    );
+    expect(answer.writtenBy).toBe("guide");
+    expect(JSON.stringify(answer)).not.toContain("10 MAD");
+    expect(answer.text).toContain("90 MAD");
+  });
+  it.each(["95% vitamin E, only 12 MAD", "Heals dry skin", "Better than olive oil"])(
+    "replaces the reason: %s",
+    async (reason) => {
+      const answer = await answerQuestion(
+        setup(model({ products: [{ id: "argan", reason }], reply: "Argan oil suits dry ends." })),
+        { text: "Which oil for dry ends?" },
+      );
+      expect(answer.writtenBy).toBe("model");
+      expect(answer.products[0]!.reason).toBe("Face: a few drops at night on clean skin");
+    },
+  );
+  it("names the oil that is missing next to the one that is sold", async () => {
+    const answer = await answerQuestion(setup(null), {
+      text: "How much are lavender oil and argan oil?",
+    });
+    expect(answer.text).toContain("lavender");
+    expect(answer.text).toContain("90 MAD");
+  });
+  it("shows who should not use an oil, even when nobody asked", async () => {
+    const answer = await answerQuestion(
+      setup(
+        model({ products: [{ id: "tea-tree", reason: "Clean feel" }], reply: "Tea tree oil." }),
+      ),
+      { text: "Which oil for an oily scalp?" },
+    );
+    expect(answer.products[0]!.precautions.map((p) => p.text)).toContain(
+      "Not for pregnant or breastfeeding women, or young children.",
+    );
+  });
+  it("marks an answer as provisional when the vector search is down", async () => {
+    const answer = await answerQuestion(
+      { ...setup(null), search: () => Promise.resolve({ passages: [], degraded: true }) },
+      { text: "Which oil softens a beard?" },
+    );
+    expect(answer).toMatchObject({ kind: "unknown", degraded: true });
   });
 });
 
@@ -308,8 +386,7 @@ describe("limits", () => {
   });
   it("says so when nothing is found", async () => {
     expect(
-      (await answerQuestion({ ...setup(null), search: () => Promise.resolve([]) }, { text: "?" }))
-        .kind,
+      (await answerQuestion({ ...setup(null), search: nothingFound }, { text: "?" })).kind,
     ).toBe("unknown");
   });
   it("puts the customer's words after the rules, as a question", () => {

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { SITUATIONS } from "@/core/safety";
+import { SITUATIONS } from "@/core/situations";
 import type { Language } from "@/core/catalog";
 import { guarded } from "../breaker";
 import { env } from "../env";

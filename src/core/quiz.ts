@@ -1,5 +1,6 @@
 import type { Concern, Product } from "./catalog";
-import { assess, type CardSet, type Precaution, type Situation } from "./safety";
+import { assess, standingPrecautions, type CardSet, type Precaution } from "./safety";
+import type { Situation } from "./situations";
 
 export type QuizAnswers = {
   goal: Concern;
@@ -92,7 +93,8 @@ export function recommend(
       reason: line.replace(/\.$/, ""),
       source: { slug: product.id, line },
       status: answers.situations.length === 0 ? "fits" : (status as "caution" | "no-information"),
-      precautions,
+      // Without a situation, the customer still sees who should not use the oil.
+      precautions: answers.situations.length === 0 ? standingPrecautions(set, "en") : precautions,
     });
   }
   return ranked

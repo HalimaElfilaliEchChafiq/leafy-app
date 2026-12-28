@@ -42,6 +42,7 @@ export function Chat({ examples }: { examples: Example[] }) {
     if (!question || busy) return;
     const id = turns.length;
     const history = turns.map((t) => t.question).slice(-HISTORY);
+    const situations = [...new Set(turns.flatMap((t) => t.answer?.situations ?? []))];
     setBusy(true);
     setDraft("");
     setTurns((all) => [...all, { id, question, steps: [], products: [] }]);
@@ -49,7 +50,7 @@ export function Chat({ examples }: { examples: Example[] }) {
       const response = await fetch("/api/advisor", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ text: question, history }),
+        body: JSON.stringify({ text: question, history, situations }),
       });
       if (!response.ok || !response.body) {
         const { error } = (await response.json().catch(() => ({}))) as { error?: string };

@@ -12,6 +12,8 @@ import { env } from "./env";
 const EMBED_BATCH = 32;
 const RRF_K = 60;
 const CANDIDATES = 20;
+/** Below this, a passage without a word in common has nothing to do with the question. */
+const MIN_SIMILARITY = 0.45;
 
 /** Read on every request, so that an edit in the admin area applies at once. */
 export async function loadCards(): Promise<Record<string, CardSet>> {
@@ -21,18 +23,16 @@ export async function loadCards(): Promise<Record<string, CardSet>> {
   return cards;
 }
 
-export async function indexSections(
-  sectionIds: number[],
-): Promise<{ chunks: number; embedded: boolean }> {
-  const sections = await db().select().from(kbSections).where(inArray(kbSections.id, sectionIds));
-  const rows = sections.flatMap((section) =>
-    chunkSection(section).map((chunk) => ({
-      ...chunk,
-      sectionId: section.id,
-      folded: fold(chunk.content),
-    })),
+type StoredSection = KbSection & { id: number };
+type Indexed = { chunks: number; embedded: boolean };
+type Transaction = Parameters<Parameters<ReturnType<typeof db>["transaction"]>[0]>[0];
+
+/** Computes the vectors before anything is written, because that is the slow part. */
+async function preparePassages(sections: KbSection[]) {
+  const rows = sections.flatMap((section, index) =>
+    chunkSection(section).map((chunk) => ({ ...chunk, index, folded: fold(chunk.content) })),
   );
-  let vectors: number[][] = [];
+  const vectors: number[][] = [];
   if (embeddingsEnabled()) {
     try {
       for (let i = 0; i < rows.length; i += EMBED_BATCH)
@@ -45,34 +45,64 @@ export async function indexSections(
     } catch (error) {
       // Keyword search keeps working without vectors.
       console.warn("Indexing without embeddings:", (error as Error).message);
-      vectors = [];
     }
   }
-  const embedded = vectors.length === rows.length && rows.length > 0;
-  await db().transaction(async (tx) => {
-    await tx.delete(kbChunks).where(inArray(kbChunks.sectionId, sectionIds));
-    if (rows.length > 0)
-      await tx.insert(kbChunks).values(
-        rows.map((row, i) => ({
-          ...row,
-          embedding: embedded ? vectors[i] : null,
-          embeddingModel: embedded ? env().EMBEDDING_MODEL : null,
-        })),
-      );
-    await tx.delete(advisorCache);
-  });
+  return { rows, vectors, embedded: rows.length > 0 && vectors.length === rows.length };
+}
+
+async function writePassages(
+  tx: Transaction,
+  ids: number[],
+  { rows, vectors, embedded }: Awaited<ReturnType<typeof preparePassages>>,
+): Promise<Indexed> {
+  await tx.delete(kbChunks).where(inArray(kbChunks.sectionId, ids));
+  if (rows.length > 0)
+    await tx.insert(kbChunks).values(
+      rows.map(({ index, ...row }, i) => ({
+        ...row,
+        sectionId: ids[index]!,
+        embedding: embedded ? vectors[i] : null,
+        embeddingModel: embedded ? env().EMBEDDING_MODEL : null,
+      })),
+    );
+  await tx.delete(advisorCache);
   return { chunks: rows.length, embedded };
 }
 
-export async function saveSection(id: number, body: string) {
-  await db().update(kbSections).set({ body, updatedAt: new Date() }).where(eq(kbSections.id, id));
-  return indexSections([id]);
+export async function indexSections(sections: StoredSection[]): Promise<Indexed> {
+  const prepared = await preparePassages(sections);
+  return db().transaction((tx) =>
+    writePassages(
+      tx,
+      sections.map((s) => s.id),
+      prepared,
+    ),
+  );
 }
 
-export async function replaceKnowledge(sections: KbSection[]) {
-  await db().delete(kbSections);
-  const inserted = await db().insert(kbSections).values(sections).returning({ id: kbSections.id });
-  return indexSections(inserted.map((r) => r.id));
+/** The new text, its passages and the empty answer cache appear at the same moment. */
+export async function saveSection(section: StoredSection, body: string): Promise<Indexed> {
+  const prepared = await preparePassages([{ ...section, body }]);
+  return db().transaction(async (tx) => {
+    await tx
+      .update(kbSections)
+      .set({ body, updatedAt: new Date() })
+      .where(eq(kbSections.id, section.id));
+    return writePassages(tx, [section.id], prepared);
+  });
+}
+
+export async function replaceKnowledge(sections: KbSection[]): Promise<Indexed> {
+  const prepared = await preparePassages(sections);
+  return db().transaction(async (tx) => {
+    await tx.delete(kbSections);
+    const inserted = await tx.insert(kbSections).values(sections).returning({ id: kbSections.id });
+    return writePassages(
+      tx,
+      inserted.map((r) => r.id),
+      prepared,
+    );
+  });
 }
 
 export type Passage = {
@@ -86,6 +116,8 @@ export type Passage = {
   score: number;
 };
 export type SearchMode = "keyword" | "vector" | "hybrid";
+/** "degraded" means that vector search was expected and did not answer. */
+export type SearchResult = { passages: Passage[]; degraded: boolean };
 
 type Row = Omit<Passage, "score"> & Record<string, unknown>;
 
@@ -100,6 +132,8 @@ async function keywordSearch(question: string, lang: Language): Promise<Row[]> {
   return db().execute<Row>(sql`
     SELECT ${columns} FROM kb_chunks c JOIN kb_sections s ON s.id = c.section_id
     WHERE s.lang = ${lang}
+      AND (to_tsvector('simple', c.folded) @@ to_tsquery('simple', ${tsquery})
+        OR word_similarity(${terms.join(" ")}, c.folded) > ${MIN_SIMILARITY})
     ORDER BY ts_rank_cd(to_tsvector('simple', c.folded), to_tsquery('simple', ${tsquery}), 1) * 4
       + word_similarity(${fold(question)}, c.folded) DESC, c.id
     LIMIT ${CANDIDATES}`);
@@ -131,19 +165,21 @@ export async function searchKnowledge(
   lang: Language,
   limit = 5,
   mode: SearchMode = "hybrid",
-): Promise<Passage[]> {
+): Promise<SearchResult> {
+  let degraded = false;
   const useVectors = mode !== "keyword" && embeddingsEnabled();
   const [keyword, vector] = await Promise.all([
     mode === "vector" ? [] : keywordSearch(question, lang),
     useVectors
       ? vectorSearch(question, lang).catch((error: unknown) => {
           if (mode === "vector") throw error;
+          degraded = true;
           console.warn("Vector search unavailable:", (error as Error).message);
           return [];
         })
       : [],
   ]);
-  return fuse([keyword, vector]).slice(0, limit);
+  return { passages: fuse([keyword, vector]).slice(0, limit), degraded };
 }
 
 export async function sectionsFor(slug: string, lang: Language) {

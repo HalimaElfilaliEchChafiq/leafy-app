@@ -8,7 +8,7 @@
     "src/core/cart.ts",
     "src/core/order.ts",
     "src/core/quiz.ts",
-    "src/core/safety.ts:580-646"
+    "src/core/safety.ts"
   ],
   "coverageAnalysis": "perTest",
   "concurrency": 6,

@@ -1,5 +1,5 @@
 import { displayName, KIND_LABELS, type FormatId, type Language } from "@/core/catalog";
-import { startingPrice, type StoreProduct } from "../store";
+import type { StoreProduct } from "../store";
 
 /** What the browser needs to draw a recommended product. */
 export type ProductSummary = {
@@ -13,9 +13,9 @@ export type ProductSummary = {
 };
 
 export function summarise(product: StoreProduct, lang: Language = "en"): ProductSummary {
-  const price = startingPrice(product);
-  const variant =
-    product.variants.find((v) => v.price === price && v.stock > 0) ?? product.variants[0]!;
+  const byPrice = [...product.variants].sort((a, b) => a.price - b.price);
+  // The cheapest size that can be bought now.
+  const variant = byPrice.find((v) => v.stock > 0) ?? byPrice[0]!;
   return {
     id: product.id,
     name: lang === "en" ? displayName(product) : product.name[lang],

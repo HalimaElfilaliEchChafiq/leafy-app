@@ -1,13 +1,8 @@
 import type { Language, Product } from "@/core/catalog";
 import { findOutsideOils } from "@/core/mentions";
-import {
-  assess,
-  hasForbiddenClaim,
-  type Assessment,
-  type CardSet,
-  type Situation,
-} from "@/core/safety";
-import { fold, latinDigits } from "@/core/text";
+import { assess, hasForbiddenClaim, type Assessment, type CardSet } from "@/core/safety";
+import type { Situation } from "@/core/situations";
+import { CLAIMED_NUMBER, fold, latinDigits } from "@/core/text";
 import type { Draft } from "./model";
 
 export type CatalogueContext = {
@@ -38,7 +33,7 @@ export function checkPicks(
     }
     const assessment = assess(cards, situations, lang);
     if (assessment.status === "avoid") removed.push({ id, why: "precaution" });
-    else kept.push({ id, reason: hasForbiddenClaim(reason) ? "" : reason.trim(), assessment });
+    else kept.push({ id, reason: reason.trim(), assessment });
   }
   return { kept, removed };
 }
@@ -50,6 +45,7 @@ export function guideReason(cards: CardSet, lang: Language): string {
 }
 
 const NUMBER = /\d+(?:[.,]\d+)?/g;
+const matches = (text: string, pattern: RegExp) => latinDigits(text).match(pattern) ?? [];
 
 export type TextProblem =
   "claim" | "outside-oil" | "invented-number" | "unchecked-product" | "empty";
@@ -58,14 +54,18 @@ export type TextProblem =
 export function checkText(
   text: string,
   evidence: string,
+  question: string,
   allowedProducts: string[],
   context: CatalogueContext,
 ): TextProblem | null {
   if (!text.trim()) return "empty";
   if (hasForbiddenClaim(text)) return "claim";
   if (findOutsideOils(text, context.knownWords).length > 0) return "outside-oil";
-  const known = new Set(latinDigits(evidence).match(NUMBER) ?? []);
-  if ((latinDigits(text).match(NUMBER) ?? []).some((n) => !known.has(n))) return "invented-number";
+  const known = new Set(matches(evidence, NUMBER));
+  if (matches(text, CLAIMED_NUMBER).some((n) => !new Set(matches(evidence, CLAIMED_NUMBER)).has(n)))
+    return "invented-number";
+  for (const n of matches(question, NUMBER)) known.add(n);
+  if (matches(text, NUMBER).some((n) => !known.has(n))) return "invented-number";
   const evidenceProducts = new Set([...allowedProducts, ...context.findProducts(evidence)]);
   if (context.findProducts(fold(text)).some((id) => !evidenceProducts.has(id)))
     return "unchecked-product";

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { CONCERNS, type Concern } from "@/core/catalog";
 import type { QuizAnswers } from "@/core/quiz";
-import type { Situation } from "@/core/safety";
+import type { Situation } from "@/core/situations";
 import { quizAction, type QuizResult } from "@/server/quiz-action";
 import { RecommendationCard } from "./recommendation";
 import { Button, ButtonLink, CheckStrip } from "./ui";
@@ -27,6 +27,9 @@ const CHECKS: { id: Situation; label: string }[] = [
   { id: "children", label: "It is for a child" },
   { id: "nut-allergy", label: "Allergic to nuts" },
   { id: "sesame-allergy", label: "Allergic to sesame" },
+  { id: "daisy-allergy", label: "Allergic to daisies or ragweed" },
+  { id: "marine-allergy", label: "Allergic to seafood or seaweed" },
+  { id: "other-allergy", label: "Another allergy" },
   { id: "sensitive-skin", label: "Sensitive skin" },
   { id: "medical", label: "A skin or scalp condition" },
 ];

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { LANGUAGES } from "@/core/catalog";
+import { SITUATIONS } from "@/core/situations";
 import { ask } from "@/server/advisor";
 import { summarise } from "@/server/advisor/cards";
 import type { AdvisorEvent } from "@/server/advisor/events";
@@ -9,6 +10,7 @@ import { listProducts } from "@/server/store";
 const QuestionSchema = z.object({
   text: z.string().trim().min(1).max(400),
   history: z.array(z.string().max(400)).max(4).default([]),
+  situations: z.array(z.enum(SITUATIONS)).max(SITUATIONS.length).default([]),
   lang: z.enum(LANGUAGES).optional(),
 });
 const QUESTIONS_PER_MINUTE = 20;

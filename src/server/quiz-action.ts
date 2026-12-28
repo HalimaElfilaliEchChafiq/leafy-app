@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { CONCERNS, type Concern } from "@/core/catalog";
 import { recommend, type Recommendation } from "@/core/quiz";
-import { SITUATIONS } from "@/core/safety";
+import { SITUATIONS } from "@/core/situations";
 import { summarise, type ProductSummary } from "./advisor/cards";
 import { loadCards } from "./knowledge";
 import { listProducts } from "./store";

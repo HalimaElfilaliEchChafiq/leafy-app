@@ -123,3 +123,24 @@ export function chunkSection(section: KbSection): KbChunk[] {
   }
   return chunks;
 }
+
+/** What would keep the safety check from reading a card. Checked before an edit is saved. */
+export function cardProblems(body: string): string[] {
+  const problems: string[] = [];
+  let field: CardField | null | undefined;
+  let precautions = 0;
+  for (const line of body.split("\n")) {
+    const heading = /^#+\s*(.*)$/.exec(line);
+    if (heading) {
+      field = line.startsWith("### ") ? FIELD_HEADINGS[heading[1]!.trim()] : undefined;
+      if (!field) problems.push(`The heading "${line.trim()}" is not one that the advisor reads.`);
+      continue;
+    }
+    if (field !== "precautions" || !line.trim()) continue;
+    if (/^\s*- \S/.test(line)) precautions += 1;
+    else problems.push(`Start each precaution with a dash: "${line.trim()}".`);
+  }
+  if (precautions === 0)
+    problems.push("Keep the precautions heading, with at least one line that starts with a dash.");
+  return problems;
+}

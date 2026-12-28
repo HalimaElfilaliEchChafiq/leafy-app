@@ -13,7 +13,7 @@ test("says no to tea tree during pregnancy and quotes the guide", async ({ page 
   await expect(answer.getByRole("blockquote").first()).toContainText(/pregnan/i);
   await expect(answer).toContainText("doctor, midwife or pharmacist");
   await expect(
-    answer.getByRole("button", { name: "Add to cart" }).filter({ hasText: "Tea Tree" }),
+    answer.getByRole("article").filter({ has: page.getByRole("heading", { name: /tea tree/i }) }),
   ).toHaveCount(0);
 
   await ask(page, "Do you have lavender oil?");

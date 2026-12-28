@@ -3,15 +3,19 @@ import { detectLanguage } from "@/core/language";
 import { asksPrice, findOutsideOils } from "@/core/mentions";
 import {
   assess,
-  detectSituations,
   needsProfessional,
-  SITUATIONS,
   situationNotes,
+  standingPrecautions,
   type Precaution,
-  type Situation,
   type Status,
 } from "@/core/safety";
-import type { Passage } from "../knowledge";
+import {
+  detectSituations,
+  LASTING_SITUATIONS,
+  SITUATIONS,
+  type Situation,
+} from "@/core/situations";
+import type { Passage, SearchResult } from "../knowledge";
 import { checkPicks, checkText, guideReason, type CatalogueContext, type Removal } from "./check";
 import { MAX_PICKS, type AdvisorModel, type Draft } from "./model";
 import { joinNames, PHRASES } from "./phrases";
@@ -36,7 +40,7 @@ export type Answer = {
   removed: Removal[];
   /** "model" when a language model wrote the text, "guide" when it is quoted. */
   writtenBy: "model" | "guide" | "rules";
-  /** The configured model did not answer: do not keep this answer. */
+  /** The model or the vector search did not answer: do not keep this answer. */
   degraded: boolean;
   timings: Record<string, number>;
 };
@@ -53,10 +57,16 @@ export type AdvisorDeps = {
   /** General precautions of the guide, per language. */
   general: Record<Language, string[]>;
   prices: (id: string) => string;
-  search: (question: string, lang: Language) => Promise<Passage[]>;
+  search: (question: string, lang: Language) => Promise<SearchResult>;
   model: AdvisorModel | null;
 };
-export type Question = { text: string; history?: string[]; lang?: Language };
+export type Question = {
+  text: string;
+  history?: string[];
+  /** What earlier answers of this conversation already took into account. */
+  situations?: Situation[];
+  lang?: Language;
+};
 
 /** Situations the model may add. It can only make the answer more careful. */
 const MODEL_MAY_ADD: Situation[] = ["pregnancy", "breastfeeding", "children"];
@@ -132,12 +142,15 @@ export async function answerQuestion(
     say.oil(context.products.get(id)!.name[lang].replace(/ \(.*\)$/, ""));
 
   // Rules first: what the customer told us, now or earlier, and which oils they name.
-  const fromRules = detectSituations([...history, question.text].join(" . "));
+  const detected = detectSituations([...history, question.text].join(" . "));
+  // A pregnancy does not end after a few more questions.
+  const lasting = (question.situations ?? []).filter((s) => LASTING_SITUATIONS.includes(s));
+  const fromRules = SITUATIONS.filter((s) => detected.includes(s) || lasting.includes(s));
   let mentioned = context.findProducts(question.text);
   const missing = findOutsideOils(question.text, context.knownWords);
 
   const searching = performance.now();
-  const found = await deps.search(question.text, lang);
+  const { passages: found, degraded } = await deps.search(question.text, lang);
   // An oil named by the customer always brings its own card, with its precautions.
   const own = found.filter((p) => mentioned.includes(p.slug));
   const passages = [...own, ...found.filter((p) => !own.includes(p))];
@@ -153,7 +166,7 @@ export async function answerQuestion(
     precautions: [],
     products: [],
     removed: [] as Removal[],
-    degraded: false,
+    degraded,
     timings,
   };
   const finish = (
@@ -193,7 +206,7 @@ export async function answerQuestion(
   const drafting = performance.now();
   const draft = await safeDraft(deps, question, lang, passages);
   mark("model", drafting);
-  base.degraded = deps.model !== null && draft === null;
+  base.degraded ||= deps.model !== null && draft === null;
 
   const situations = SITUATIONS.filter(
     (s) => fromRules.includes(s) || (MODEL_MAY_ADD.includes(s) && draft?.situations.includes(s)),
@@ -227,12 +240,29 @@ export async function answerQuestion(
   mark("check", checking);
   onStep({ id: "catalogue", kept: kept.map((k) => k.id), removed, missing });
 
-  const products = kept.map(({ id, reason, assessment }) => ({
-    id,
-    // Where safety matters, the reason is the guide's own line.
-    reason: situations.length > 0 || !reason ? guideReason(context.cards[id]!, lang) : reason,
-    ...assessment,
-  }));
+  const evidence = [
+    ...passages.map((p) => p.content),
+    ...kept.map((k) => `${nameOf(k.id)} ${deps.prices(k.id)}`),
+    ...mentioned.map(deps.prices),
+  ].join("\n");
+  const allowed = [...kept.map((k) => k.id), ...mentioned];
+  const trusted = (text: string) =>
+    checkText(text, evidence, question.text, allowed, context) === null;
+  const useReply = draft?.answered === true && trusted(draft.reply);
+  const products = kept.map(({ id, reason, assessment }) => {
+    const card = context.cards[id]!;
+    return {
+      id,
+      status: assessment.status,
+      // Where safety matters, the reason is the guide's own line.
+      reason:
+        situations.length === 0 && useReply && trusted(reason) ? reason : guideReason(card, lang),
+      // Without a situation, the customer still sees who should not use the oil.
+      precautions:
+        situations.length === 0 ? standingPrecautions(card, lang) : assessment.precautions,
+    };
+  });
+  const missingToo = missing.length > 0 ? `${say.alsoMissing(joinNames(missing, lang))}\n` : "";
   const sourceOf = (p: Passage): Source => ({
     slug: p.slug,
     lang: p.lang,
@@ -274,7 +304,7 @@ export async function answerQuestion(
     if (precautions.length > 0) sentences.push(say.guideSays);
     return finish({
       kind: "warning",
-      text: sentences.join(" "),
+      text: missingToo + sentences.join(" "),
       precautions,
       products,
       situations,
@@ -298,20 +328,13 @@ export async function answerQuestion(
     });
   }
 
-  const evidence = [
-    question.text,
-    ...passages.map((p) => p.content),
-    ...products.map((p) => `${nameOf(p.id)} ${deps.prices(p.id)}`),
-    ...mentioned.map(deps.prices),
-  ].join("\n");
-  const allowed = [...products.map((p) => p.id), ...mentioned];
   const cited = passages.filter((p) => allowed.includes(p.slug) || p.kind !== "card");
   const sources = (cited.length ? cited : passages).slice(0, 3).map(sourceOf);
 
-  if (draft?.answered && checkText(draft.reply, evidence, allowed, context) === null) {
+  if (draft && useReply) {
     return finish({
       kind: "answer",
-      text: draft.reply.trim(),
+      text: missingToo + draft.reply.trim(),
       products,
       sources,
       removed,
@@ -326,11 +349,13 @@ export async function answerQuestion(
   const priced = asksPrice(question.text) ? mentioned : [];
   return finish({
     kind: "answer",
-    text: priced.length
-      ? priced.map((id) => `${sentenceCase(nameOf(id))}: ${deps.prices(id)}.`).join("\n")
-      : showsOils
-        ? say.fromGuide
-        : `${say.fromGuide}\n${quotePassage(best)}`,
+    text:
+      missingToo +
+      (priced.length
+        ? priced.map((id) => `${sentenceCase(nameOf(id))}: ${deps.prices(id)}.`).join("\n")
+        : showsOils
+          ? say.fromGuide
+          : `${say.fromGuide}\n${quotePassage(best)}`),
     products: showsOils ? products : [],
     sources: showsOils ? sources : [sourceOf(best)],
     removed,

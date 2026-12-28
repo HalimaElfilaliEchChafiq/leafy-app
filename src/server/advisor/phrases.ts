@@ -1,5 +1,5 @@
 import type { Language } from "@/core/catalog";
-import type { Situation } from "@/core/safety";
+import type { Situation } from "@/core/situations";
 
 type Phrases = {
   no: (names: string) => string;
@@ -10,6 +10,7 @@ type Phrases = {
   others: string;
   professional: string;
   notInCatalogue: (names: string) => string;
+  alsoMissing: (names: string) => string;
   offTopic: string;
   unknown: string;
   fromGuide: string;
@@ -32,6 +33,7 @@ export const PHRASES: Record<Language, Phrases> = {
     professional: "Please ask a doctor, midwife or pharmacist before you use any oil.",
     notInCatalogue: (names) =>
       `We do not sell ${names} oil: it is not in our catalogue. Tell me what you need it for, and I will look for one of our own oils.`,
+    alsoMissing: (names) => `We do not sell ${names} oil.`,
     offTopic:
       "I can only help with LEAFY: our oils, how to use them, blends, orders and delivery. What would you like to know?",
     unknown:
@@ -71,6 +73,7 @@ export const PHRASES: Record<Language, Phrases> = {
       "Demandez l’avis d’un médecin, d’une sage-femme ou d’un pharmacien avant d’utiliser une huile.",
     notInCatalogue: (names) =>
       `Nous ne vendons pas d’huile « ${names} » : elle ne fait pas partie de notre catalogue. Dites-moi pour quel besoin, et je chercherai parmi nos huiles.`,
+    alsoMissing: (names) => `Nous ne vendons pas d’huile « ${names} ».`,
     offTopic:
       "Je peux seulement vous aider au sujet de LEAFY : nos huiles, leur utilisation, les mélanges, la commande et la livraison. Que souhaitez-vous savoir ?",
     unknown:
@@ -112,6 +115,7 @@ export const PHRASES: Record<Language, Phrases> = {
     professional: "يُرجى استشارة طبيب أو قابلة أو صيدلي قبل استعمال أي زيت.",
     notInCatalogue: (names) =>
       `لا نبيع هذا الزيت (${names})، فهو غير موجود في قائمة منتجاتنا. أخبرني بما تحتاجه وسأبحث لك بين زيوتنا.`,
+    alsoMissing: (names) => `لا نبيع هذا الزيت (${names}).`,
     offTopic:
       "يمكنني المساعدة فقط في ما يخص LEAFY: زيوتنا وطريقة استعمالها والخلطات والطلب والتوصيل. ماذا تود أن تعرف؟",
     unknown: "لا أعرف: لا يجيب دليلنا عن هذا السؤال. تواصل معنا عبر واتساب أو إنستغرام.",
