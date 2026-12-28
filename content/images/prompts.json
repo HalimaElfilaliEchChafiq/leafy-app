@@ -1,0 +1,15 @@
+{
+  "style": "editorial still life photograph, soft natural window light from the left, warm neutral palette, shallow depth of field, fine texture, no people, no text, no logo",
+  "prompts": [
+    { "id": "stone", "size": [1536, 864], "seed": 11, "text": "empty pale limestone ledge in the foreground, plain warm beige plaster wall behind it, one olive branch shadow on the wall at the right, wide empty composition" },
+    { "id": "kernels", "size": [1024, 1280], "seed": 12, "text": "argan nuts and cracked argan kernels in a rough clay bowl on worn olive wood, some kernels scattered, seen from above at an angle" },
+    { "id": "press", "size": [1344, 896], "seed": 13, "text": "traditional Moroccan stone hand mill grinding argan kernels into a brown paste, close view of the two round stones, dim workshop" },
+    { "id": "linen", "size": [1344, 896], "seed": 14, "text": "empty folded natural linen cloth on a pale stone table, a few dried rose petals at the left edge, large empty area in the middle" },
+    { "id": "prickly-pear", "size": [1024, 1024], "seed": 15, "text": "ripe prickly pears, one cut in half with visible seeds, on a pale stone surface" },
+    { "id": "black-seed", "size": [1024, 1024], "seed": 16, "text": "small heap of black nigella seeds on a brass spoon, dark green cloth" },
+    { "id": "zellige", "size": [1024, 1024], "seed": 17, "text": "wall of hand-cut zellige tiles in deep green and ivory, Fes craftsmanship, slight irregular glaze, frontal view" },
+    { "id": "rose", "size": [1024, 1024], "seed": 18, "text": "dried damask rose petals steeping in a clear glass bowl of golden oil" },
+    { "id": "almond", "size": [1024, 1024], "seed": 19, "text": "sweet almonds, some in the shell and some peeled, on raw linen" },
+    { "id": "drops", "size": [1024, 1024], "seed": 20, "text": "single drop of golden oil falling from a glass pipette, dark green background" }
+  ]
+}
