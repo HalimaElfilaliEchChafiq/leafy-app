@@ -7,9 +7,7 @@ An online store for cold-pressed oils from Fès, Morocco, with an oil advisor th
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-012e2f)](LICENSE)
 [![Docker Compose](https://img.shields.io/badge/docker-compose-064e40)](docker-compose.yml)
 
-[![The home page of the store. Open the project page with the video.](docs/screenshots/home.png)](https://halima-elfilali-portfolio.netlify.app/projects/leafy)
-
-[Watch the three-minute video on the project page.](https://halima-elfilali-portfolio.netlify.app/projects/leafy)
+[![The home page of the store](docs/screenshots/home.png)](https://halima-elfilali-portfolio.netlify.app/projects/leafy)
 
 ## Results
 
