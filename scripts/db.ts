@@ -1,18 +1,22 @@
-/** Database commands: create (first), migrate, seed, demo, reindex. Several can be given in one call. */
+/** Database commands: create (first), migrate, seed, demo, demo-reset, reindex. Several can be given in one call. */
 import { sql } from "drizzle-orm";
 import postgres from "postgres";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { db } from "@/db/client";
+import { advisorCache } from "@/db/schema";
 import { env } from "@/server/env";
-import { reindexAll, seedDemoOrders, seedStore } from "@/server/seed";
+import { reindexAll, resetDemoOrders, seedDemoOrders, seedStore } from "@/server/seed";
 
 const COMMANDS: Record<string, () => Promise<string>> = {
   migrate: async () => {
     await migrate(db(), { migrationsFolder: "drizzle" });
+    // Answers of an earlier release are not reused.
+    await db().delete(advisorCache);
     return "schema is up to date";
   },
   seed: seedStore,
-  demo: async () => `${await seedDemoOrders()} demo orders`,
+  demo: seedDemoOrders,
+  "demo-reset": async () => `${await resetDemoOrders()} sample orders`,
   reindex: async () => {
     const { chunks, embedded } = await reindexAll();
     return `${chunks} passages, embeddings ${embedded ? "on" : "off"}`;

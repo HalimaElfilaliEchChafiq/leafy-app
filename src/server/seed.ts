@@ -1,12 +1,13 @@
 import { randomBytes } from "node:crypto";
-import { eq } from "drizzle-orm";
+import { count, eq, notExists } from "drizzle-orm";
 import { displayName } from "@/core/catalog";
 import { priceBlend, type BlendPart } from "@/core/blend";
 import type { OrderStatus } from "@/core/order";
 import { deliveryFee, productPrice } from "@/core/pricing";
 import { db } from "@/db/client";
-import { kbSections, orders, products, variants, type StoredLine } from "@/db/schema";
+import { kbChunks, kbSections, orders, products, variants, type StoredLine } from "@/db/schema";
 import { loadCatalogFile, loadKbFiles, loadPolicies } from "./content";
+import { env } from "./env";
 import { indexSections, replaceKnowledge } from "./knowledge";
 
 const START_STOCK = {
@@ -22,9 +23,8 @@ export async function seedStore(): Promise<string> {
   const catalog = loadCatalogFile();
   const existing = await db().select({ id: products.id }).from(products);
   if (existing.length === 0) {
-    await db()
-      .insert(products)
-      .values(
+    await db().transaction(async (tx) => {
+      await tx.insert(products).values(
         catalog.products.map(({ id, per_ml, ...details }, position) => ({
           id,
           position,
@@ -32,9 +32,7 @@ export async function seedStore(): Promise<string> {
           perMl: per_ml,
         })),
       );
-    await db()
-      .insert(variants)
-      .values(
+      await tx.insert(variants).values(
         catalog.products.flatMap((p) =>
           p.formats.map((format) => ({
             productId: p.id,
@@ -44,17 +42,23 @@ export async function seedStore(): Promise<string> {
           })),
         ),
       );
+    });
   }
-  const sections = await db().select({ id: kbSections.id }).from(kbSections);
-  if (sections.length > 0)
+  const sections = await db().select().from(kbSections);
+  if (sections.length > 0) {
+    const waiting = await db()
+      .select()
+      .from(kbSections)
+      .where(notExists(db().select().from(kbChunks).where(eq(kbChunks.sectionId, kbSections.id))));
+    if (waiting.length > 0) await indexSections(waiting);
     return `${existing.length} products and ${sections.length} guide sections already present`;
+  }
   const { chunks, embedded } = await replaceKnowledge(loadKbFiles());
   return `${catalog.products.length} products, ${chunks} passages, embeddings ${embedded ? "on" : "off"}`;
 }
 
 export async function reindexAll() {
-  const rows = await db().select({ id: kbSections.id }).from(kbSections);
-  return indexSections(rows.map((r) => r.id));
+  return indexSections(await db().select().from(kbSections));
 }
 
 type DemoOrder = {
@@ -325,8 +329,17 @@ const DEMO_ORDERS: DemoOrder[] = [
 const DAY_MS = 86_400_000;
 const FIRST_DEMO_NUMBER = 1001;
 
+/** Adds the sample orders once: never to a live store, and never among other orders. */
+export async function seedDemoOrders(): Promise<string> {
+  if (env().STORE_MODE === "live") return "skipped, this store is live";
+  const [present] = await db().select({ value: count() }).from(orders);
+  if (present!.value > 0) return `skipped, ${present!.value} orders already present`;
+  return `${await resetDemoOrders()} sample orders`;
+}
+
 /** Replaces the seeded orders. Orders placed by anyone else are never touched. */
-export async function seedDemoOrders(now = new Date()): Promise<number> {
+export async function resetDemoOrders(now = new Date()): Promise<number> {
+  if (env().STORE_MODE === "live") throw new Error("A live store has no sample orders");
   const catalog = loadCatalogFile();
   const policies = loadPolicies();
   const rows = [...DEMO_ORDERS].reverse().map((order, index) => {

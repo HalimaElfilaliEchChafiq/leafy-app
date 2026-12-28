@@ -90,6 +90,8 @@ export type StoredLine = {
   quantity: number;
   unitPrice: number;
   details?: string;
+  /** What was taken from stock, in live mode. Given back when the order is cancelled. */
+  taken?: { productId: string; format: FormatId };
 };
 
 export const orders = pgTable(

@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { and, eq, gte, sql } from "drizzle-orm";
 import { z } from "zod";
 import { checkBlend, isBlendFormat, priceBlend } from "@/core/blend";
-import { lineKey, type CartLine } from "@/core/cart";
+import { addLine, lineKey, type CartLine } from "@/core/cart";
 import { displayName } from "@/core/catalog";
 import { deliveryFee } from "@/core/pricing";
 import { db } from "@/db/client";
@@ -39,6 +39,9 @@ function priceProduct(products: StoreProduct[], line: CartLine & { kind: "produc
     quantity: line.quantity,
     unitPrice: variant.price,
     image: { productId: product.id, format: variant.format },
+    ...(env().STORE_MODE === "live"
+      ? { taken: { productId: product.id, format: variant.format } }
+      : {}),
   };
 }
 
@@ -47,7 +50,8 @@ export async function quoteCart(cart: CartLine[], city?: string): Promise<Quote>
   const products = await listProducts();
   const catalog = { ...(await liveCatalog()), products };
   const quote: Quote = { lines: [], problems: [], subtotal: 0, deliveryFee: null, total: 0 };
-  for (const line of cart) {
+  // A hand-made cart may name the same item twice.
+  for (const line of cart.reduce<CartLine[]>(addLine, [])) {
     const key = lineKey(line);
     if (line.kind === "product") {
       const priced = priceProduct(products, line);
@@ -115,11 +119,26 @@ const toStoredLine = (line: PricedLine): StoredLine => ({
   quantity: line.quantity,
   unitPrice: line.unitPrice,
   details: line.details,
+  taken: line.taken,
 });
 
 const FIRST_ORDER_NUMBER = 1000;
+class StockChanged extends Error {}
 
 export async function createOrder(
+  cart: CartLine[],
+  customer: Customer,
+): Promise<{ token: string } | { quote: Quote }> {
+  try {
+    return await writeOrder(cart, customer);
+  } catch (error) {
+    if (!(error instanceof StockChanged)) throw error;
+    // Someone else bought the last bottle a moment ago: say what is left.
+    return { quote: await quoteCart(cart, customer.city) };
+  }
+}
+
+async function writeOrder(
   cart: CartLine[],
   customer: Customer,
 ): Promise<{ token: string } | { quote: Quote }> {
@@ -129,20 +148,20 @@ export async function createOrder(
   const token = randomBytes(16).toString("hex");
   await db().transaction(async (tx) => {
     if (live) {
-      for (const line of cart) {
-        if (line.kind !== "product") continue;
+      for (const { taken: item, quantity } of quote.lines) {
+        if (!item) continue;
         const taken = await tx
           .update(variants)
-          .set({ stock: sql`${variants.stock} - ${line.quantity}` })
+          .set({ stock: sql`${variants.stock} - ${quantity}` })
           .where(
             and(
-              eq(variants.productId, line.productId),
-              eq(variants.format, line.format),
-              gte(variants.stock, line.quantity),
+              eq(variants.productId, item.productId),
+              eq(variants.format, item.format),
+              gte(variants.stock, quantity),
             ),
           )
           .returning({ id: variants.id });
-        if (taken.length === 0) throw new Error("Stock changed while the order was being placed");
+        if (taken.length === 0) throw new StockChanged();
       }
     }
     // Serialises numbering, so that two orders never share a number.

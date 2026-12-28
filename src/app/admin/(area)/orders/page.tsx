@@ -1,5 +1,6 @@
-import { desc } from "drizzle-orm";
+import { and, desc, gt, inArray, ne, notInArray, sql } from "drizzle-orm";
 import { OrdersTable, type OrderRow } from "@/components/admin/orders-table";
+import type { OrderStatus } from "@/core/order";
 import { formatMad } from "@/core/pricing";
 import { db } from "@/db/client";
 import { orders } from "@/db/schema";
@@ -15,20 +16,37 @@ const DATE = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Africa/Casablanca",
 });
 const SHOWN_ORDERS = 200;
+const CLOSED: OrderStatus[] = ["delivered", "cancelled"];
 
 export default async function OrdersPage() {
   await requireAdmin();
-  const rows = await db().select().from(orders).orderBy(desc(orders.createdAt)).limit(SHOWN_ORDERS);
-  const since = new Date().getTime() - WEEK_MS;
-  const week = rows.filter((o) => o.createdAt.getTime() > since && o.status !== "cancelled");
+  const since = new Date(new Date().getTime() - WEEK_MS);
+  // Every open order is listed, however old. Closed orders are limited to the latest ones.
+  const [open, closed, [week]] = await Promise.all([
+    db().select().from(orders).where(notInArray(orders.status, CLOSED)),
+    db()
+      .select()
+      .from(orders)
+      .where(inArray(orders.status, CLOSED))
+      .orderBy(desc(orders.createdAt))
+      .limit(SHOWN_ORDERS),
+    db()
+      .select({
+        count: sql<number>`count(*)::int`,
+        value: sql<number>`coalesce(sum(${orders.total}), 0)::int`,
+      })
+      .from(orders)
+      .where(and(gt(orders.createdAt, since), ne(orders.status, "cancelled"))),
+  ]);
+  const rows = [...open, ...closed].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
   const facts = [
     ["Waiting for confirmation", String(rows.filter((o) => o.status === "new").length)],
     [
       "To prepare or ship",
       String(rows.filter((o) => o.status === "confirmed" || o.status === "preparing").length),
     ],
-    ["Orders, last 7 days", String(week.length)],
-    ["Order value, last 7 days", formatMad(week.reduce((sum, o) => sum + o.total, 0))],
+    ["Orders, last 7 days", String(week!.count)],
+    ["Order value, last 7 days", formatMad(week!.value)],
   ];
   const list: OrderRow[] = rows.map((o) => ({
     id: o.id,

@@ -26,7 +26,7 @@ export default defineConfig({
   reporter: "list",
   use: { baseURL: `http://localhost:${PORT}`, trace: "retain-on-failure" },
   webServer: {
-    command: `node --import tsx scripts/db.ts create migrate seed demo && node node_modules/next/dist/bin/next start -p ${PORT}`,
+    command: `node --import tsx scripts/db.ts create migrate seed demo-reset && node node_modules/next/dist/bin/next start -p ${PORT}`,
     url: `http://localhost:${PORT}/api/health`,
     env,
     reuseExistingServer: false,

@@ -52,20 +52,39 @@ export function priceLine(product: StoreProduct): string {
   return product.variants.map((v) => `${v.label}: ${formatMad(v.price)}`).join(", ");
 }
 
-export const startingPrice = (product: StoreProduct) =>
-  Math.min(...product.variants.map((v) => v.price));
+export type VariantChange = "saved" | "missing" | "stock-changed";
 
+/** Stock is written only when the admin changed it, and only from the value they saw. */
 export async function updateVariant(
   productId: string,
   format: FormatId,
-  change: { price?: number; stock?: number },
-) {
-  const updated = await db()
-    .update(variants)
-    .set(change)
-    .where(and(eq(variants.productId, productId), eq(variants.format, format)))
-    .returning();
+  change: { price: number; stock: number; seenStock: number },
+): Promise<VariantChange> {
+  const one = and(eq(variants.productId, productId), eq(variants.format, format));
+  const { price, stock, seenStock } = change;
+  const updated =
+    stock === seenStock
+      ? await db().update(variants).set({ price }).where(one).returning()
+      : await db()
+          .update(variants)
+          .set({ price, stock })
+          .where(and(one, eq(variants.stock, seenStock)))
+          .returning();
+  if (updated.length === 0) {
+    const [existing] = await db().select({ id: variants.id }).from(variants).where(one);
+    return existing ? "stock-changed" : "missing";
+  }
   // A cached answer may quote the previous price.
+  await db().delete(advisorCache);
+  return "saved";
+}
+
+export async function setOnSale(productId: string, active: boolean): Promise<boolean> {
+  const updated = await db()
+    .update(products)
+    .set({ active })
+    .where(eq(products.id, productId))
+    .returning({ id: products.id });
   await db().delete(advisorCache);
   return updated.length === 1;
 }

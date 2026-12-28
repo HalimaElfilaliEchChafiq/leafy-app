@@ -13,9 +13,11 @@ const EnvSchema = z.object({
   SITE_URL: z.string().url().default("http://localhost:3400"),
   ADMIN_PASSWORD: optional,
   SESSION_SECRET: optional,
+  /** How many proxies in front of the store add the visitor's address to X-Forwarded-For. */
+  TRUSTED_PROXIES: z.coerce.number().int().min(1).default(1),
   LLM_PROVIDER: z.enum(["ollama", "openai", "none"]).default("none"),
   LLM_BASE_URL: z.string().default("http://localhost:11434"),
-  LLM_MODEL: z.string().default("qwen3.5:9b"),
+  LLM_MODEL: z.string().default("gemma4:e4b"),
   LLM_API_KEY: optional,
   EMBEDDING_BASE_URL: optional,
   EMBEDDING_MODEL: z.string().default("embeddinggemma:300m"),

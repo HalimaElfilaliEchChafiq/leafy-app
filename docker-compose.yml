@@ -10,6 +10,7 @@ x-web: &web
     SITE_URL: ${SITE_URL:-http://localhost:3400}
     ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
     SESSION_SECRET: ${SESSION_SECRET:-}
+    TRUSTED_PROXIES: ${TRUSTED_PROXIES:-1}
     # Without the gpu profile nothing answers at this address, and the advisor quotes the guide.
     LLM_PROVIDER: ${COMPOSE_LLM_PROVIDER:-ollama}
     LLM_BASE_URL: ${COMPOSE_LLM_BASE_URL:-http://ollama:11434}
@@ -37,6 +38,7 @@ services:
     mem_limit: 512m
 
   # Creates the tables and fills an empty store. Your own changes are kept.
+  # The sample orders are added once, in demo mode only.
   setup:
     <<: *web
     command: ["node", "db.mjs", "migrate", "seed", "demo"]

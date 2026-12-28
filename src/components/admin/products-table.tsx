@@ -5,7 +5,7 @@ import { useActionState, useMemo, useState } from "react";
 import { displayName, KIND_LABELS } from "@/core/catalog";
 import { searchProducts } from "@/core/search";
 import { productImage } from "@/lib/images";
-import { saveVariantAction } from "@/server/admin-actions";
+import { saveVariantAction, setOnSaleAction } from "@/server/admin-actions";
 import type { StoreProduct, Variant } from "@/server/store";
 
 const LOW_STOCK = 5;
@@ -18,6 +18,7 @@ function VariantForm({ product, variant }: { product: StoreProduct; variant: Var
     <form action={action} className="flex min-h-11 flex-wrap items-center gap-x-4 gap-y-1">
       <input type="hidden" name="productId" value={product.id} />
       <input type="hidden" name="format" value={variant.format} />
+      <input type="hidden" name="seenStock" value={variant.stock} />
       <span className="w-48">{variant.label}</span>
       <label className="flex items-center gap-2">
         <input
@@ -64,6 +65,28 @@ function VariantForm({ product, variant }: { product: StoreProduct; variant: Var
   );
 }
 
+function OnSaleForm({ product }: { product: StoreProduct }) {
+  const [state, action, pending] = useActionState(setOnSaleAction, {});
+  const name = displayName(product);
+  return (
+    <form action={action}>
+      <input type="hidden" name="productId" value={product.id} />
+      <input type="hidden" name="active" value={product.active ? "no" : "yes"} />
+      <button
+        type="submit"
+        disabled={pending}
+        aria-label={`${product.active ? "Take" : "Put"} ${name} ${product.active ? "off sale" : "on sale"}`}
+        className="min-h-9 underline decoration-line underline-offset-4 hover:decoration-current disabled:opacity-50"
+      >
+        {product.active ? "Take off sale" : "Put on sale"}
+      </button>
+      <span role="status" className="sr-only">
+        {state.error ?? state.ok}
+      </span>
+    </form>
+  );
+}
+
 export function ProductsTable({ products }: { products: StoreProduct[] }) {
   const [query, setQuery] = useState("");
   const shown = useMemo(() => searchProducts(products, query), [products, query]);
@@ -96,7 +119,11 @@ export function ProductsTable({ products }: { products: StoreProduct[] }) {
               />
               <div>
                 <h2 className="font-sans text-sm font-bold">{displayName(product)}</h2>
-                <p className="text-soft">{KIND_LABELS[product.kind]}</p>
+                <p className="text-soft">
+                  {KIND_LABELS[product.kind]}
+                  {!product.active && <strong className="text-warning">, not on sale</strong>}
+                </p>
+                <OnSaleForm product={product} />
               </div>
             </div>
             <div>
