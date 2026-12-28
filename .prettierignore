@@ -1,0 +1,13 @@
+.next
+node_modules
+coverage
+reports
+drizzle
+pnpm-lock.yaml
+content
+.mission
+.claude
+CLAUDE.md
+AGENTS.md
+skills-lock.json
+tests/eval/*.yaml

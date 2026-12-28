@@ -1,0 +1,53 @@
+# Local working files
+CLAUDE.md
+AGENTS.md
+.claude/
+.agents/
+skills-lock.json
+.mission/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies and builds
+node_modules/
+.pnpm-store/
+.next/
+out/
+dist/
+storybook-static/
+next-env.d.ts
+*.tsbuildinfo
+.venv/
+__pycache__/
+*.py[cod]
+.ruff_cache/
+
+# Test and benchmark output
+coverage/
+playwright-report/
+test-results/
+.lighthouseci/
+.stryker-tmp/
+reports/
+
+# Media sources, models and data
+*.mp4
+*.webm
+*.gif
+*.wav
+*.blend
+*.blend1
+*.gguf
+*.safetensors
+*.onnx
+*.dump
+*.log
+
+# Editors and operating systems
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
