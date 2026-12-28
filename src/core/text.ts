@@ -9,11 +9,12 @@ const ARABIC_VARIANTS: [RegExp, string][] = [
 
 /** Lower case, no accents, unified Arabic letters, single spaces. */
 export function fold(text: string): string {
-  let out = text.toLowerCase().replace(/[’‘`]/g, "'");
+  // Composed first: some keyboards send an Arabic letter and its sign as two characters.
+  let out = text.normalize("NFC").toLowerCase().replace(/[’‘`]/g, "'");
   for (const [pattern, replacement] of ARABIC_VARIANTS) out = out.replace(pattern, replacement);
   return out
     .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[\u0300-\u036f\u064b-\u0655]/g, "")
     .normalize("NFC")
     .replace(/œ/g, "oe")
     .replace(/[^\p{L}\p{N}]+/gu, " ")

@@ -16,8 +16,17 @@ describe("text", () => {
     expect(fold("زَيْتُ الأركان")).toBe("زيت الاركان");
     expect(latinDigits("٣٥ MAD")).toBe("35 MAD");
   });
+  it("reads a letter and its sign typed as two characters", () => {
+    expect(fold("\u0627\u0653\u0645\u0646")).toBe(fold("\u0622\u0645\u0646"));
+    expect(fold("\u0627\u0654\u0637\u0641\u0627\u0644")).toBe(fold("أطفال"));
+  });
   it("folding twice changes nothing", () =>
-    fc.assert(fc.property(fc.string({ unit: "grapheme" }), (s) => fold(fold(s)) === fold(s))));
+    fc.assert(
+      fc.property(fc.string({ unit: "grapheme" }), (s) => fold(fold(s)) === fold(s)),
+      {
+        numRuns: 5000,
+      },
+    ));
   it("measures typos", () => {
     expect(editDistance("argan", "argan")).toBe(0);
     expect(editDistance("peppermint", "pepermint")).toBe(1);
