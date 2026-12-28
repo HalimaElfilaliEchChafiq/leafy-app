@@ -75,8 +75,17 @@ test("a new precaution is quoted in the next answer", async ({ page }) => {
   await page.getByRole("searchbox").fill("neem");
   await page.getByRole("link", { name: "Neem oil" }).click();
   const text = page.getByRole("textbox", { name: "Text" });
-  await text.fill(`${await text.inputValue()}\n- ${added}`);
-  await page.getByRole("button", { name: "Save the text" }).click();
-  await expect(page.getByText(/The advisor uses the new text now/)).toBeVisible();
+  const original = (await text.inputValue()).replace(`\n- ${added}`, "");
+  const save = async (body: string) => {
+    await text.fill(body);
+    await page.getByRole("button", { name: "Save the text" }).click();
+    await expect(page.getByText(/The advisor uses the new text now/)).toBeVisible();
+  };
+  const editor = page.url();
+  await save(`${original}\n- ${added}`);
   await expect(await answerTo(page, question)).toContainText(added);
+  // The next run starts from the original guide.
+  await page.goto(editor);
+  await save(original);
+  await expect(await answerTo(page, question)).not.toContainText(added);
 });

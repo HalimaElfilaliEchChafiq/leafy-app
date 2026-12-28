@@ -7,7 +7,12 @@ export default defineConfig({
   fullyParallel: true,
   workers: 4,
   reporter: "list",
-  use: { ...devices["Desktop Chrome"], baseURL: "http://localhost:3411" },
+  use: {
+    ...devices["Desktop Chrome"],
+    baseURL: "http://localhost:3411",
+    // Colours are measured on the finished state, not in the middle of a fade.
+    contextOptions: { reducedMotion: "reduce" },
+  },
   webServer: {
     command: "node tests/stories/serve.mjs",
     url: "http://localhost:3411/index.json",

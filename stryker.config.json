@@ -10,6 +10,7 @@
     "src/core/quiz.ts",
     "src/core/safety.ts"
   ],
+  "ignorePatterns": ["test-results", "reports", "storybook-static", ".next"],
   "coverageAnalysis": "perTest",
   "concurrency": 6,
   "reporters": ["clear-text", "json"],
