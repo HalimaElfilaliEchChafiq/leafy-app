@@ -1,0 +1,30 @@
+{
+  "scenes": {
+    "model": "FLUX.2 [klein] 4B",
+    "licence": "Apache-2.0",
+    "weights": "flux-2-klein-4b-Q8_0.gguf",
+    "textEncoder": "Qwen3-4B-Q4_K_M.gguf",
+    "vae": "flux2-vae.safetensors",
+    "runner": "stable-diffusion.cpp",
+    "steps": 4,
+    "cfgScale": 1,
+    "promptsAndSeeds": "content/images/prompts.json",
+    "used": {
+      "hero.webp, share.jpg": ["stone"],
+      "kernels.webp": ["kernels"],
+      "press.webp": ["press"],
+      "zellige.webp": ["zellige"],
+      "almond.webp": ["almond"],
+      "black-seed.webp": ["black-seed"],
+      "rose.webp": ["rose"]
+    }
+  },
+  "products": {
+    "renderer": "Blender 5.3.1, Cycles",
+    "samples": 96,
+    "size": 2048,
+    "labels": "scripts/render/labels.ts",
+    "scene": "scripts/render_products.py",
+    "used": "public/images/products/*.webp, public/images/share/*.jpg, bottles in hero.webp and formats.webp"
+  }
+}
