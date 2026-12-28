@@ -67,6 +67,12 @@ test("search forgives a typing mistake, and filters can be shared", async ({ pag
     "1 of 29 oils",
   );
   await page.goto("/shop");
+  if (await page.getByRole("button", { name: "Filters" }).isVisible())
+    await page.getByRole("button", { name: "Filters" }).click();
+  await page.getByRole("checkbox", { name: "Dry hair" }).check();
+  await page.getByRole("checkbox", { name: "Curly hair" }).check();
+  await expect(page).toHaveURL(/need=dry-hair&need=curly-hair/);
+  await page.goto("/shop");
   await page.getByRole("searchbox").fill("jojjoba");
   await expect(page.getByRole("heading", { name: "Jojoba oil" })).toBeVisible();
   await page.getByRole("searchbox").fill("motor");

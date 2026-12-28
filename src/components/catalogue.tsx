@@ -1,8 +1,8 @@
 "use client";
 
 import { Search, X } from "lucide-react";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useDeferredValue, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { startTransition, useDeferredValue, useMemo, useOptimistic, useState } from "react";
 import {
   CONCERNS,
   FORMAT_IDS,
@@ -52,8 +52,10 @@ function Choice({
 }
 
 export function Catalogue({ products, formats }: Props) {
-  const router = useRouter();
-  const params = useSearchParams();
+  const address = useSearchParams().toString();
+  // The box ticks at once, and the address follows.
+  const [current, setCurrent] = useOptimistic(address);
+  const params = useMemo(() => new URLSearchParams(current), [current]);
   const [query, setQuery] = useState(params.get("q") ?? "");
   const [open, setOpen] = useState(false);
   const deferred = useDeferredValue(query);
@@ -78,19 +80,25 @@ export function Catalogue({ products, formats }: Props) {
     ...filters.formats.map((value) => ({ key: "format", value, label: formats[value] })),
   ];
 
-  // Filters live in the address, so a filtered list can be shared.
+  // Filters live in the address, so a filtered list can be shared. The list is already in the
+  // browser: the address changes without a server request, and two fast clicks both count.
+  const show = (next: string) =>
+    startTransition(() => {
+      setCurrent(next);
+      window.history.replaceState(null, "", next ? `/shop?${next}` : "/shop");
+    });
   const toggle = (key: string, value: string) => {
-    const next = new URLSearchParams(params);
+    const next = new URLSearchParams(window.location.search);
     const values = next.getAll(key);
     next.delete(key);
     (values.includes(value) ? values.filter((v) => v !== value) : [...values, value]).forEach((v) =>
       next.append(key, v),
     );
-    router.replace(`/shop?${next}`, { scroll: false });
+    show(next.toString());
   };
   const reset = () => {
     setQuery("");
-    router.replace("/shop", { scroll: false });
+    show("");
   };
 
   return (
