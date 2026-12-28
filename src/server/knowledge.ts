@@ -6,6 +6,7 @@ import { fold } from "@/core/text";
 import { db } from "@/db/client";
 import { advisorCache, kbChunks, kbSections } from "@/db/schema";
 import { embed, embeddingsEnabled } from "./embeddings";
+import { guarded } from "./breaker";
 import { env } from "./env";
 
 const EMBED_BATCH = 32;
@@ -109,7 +110,7 @@ async function keywordSearch(question: string, lang: Language): Promise<Row[]> {
 }
 
 async function vectorSearch(question: string, lang: Language): Promise<Row[]> {
-  const [vector] = await embed([question], "query");
+  const [vector] = await guarded("embeddings", () => embed([question], "query"));
   return db().execute<Row>(sql`
     SELECT ${columns} FROM kb_chunks c JOIN kb_sections s ON s.id = c.section_id
     WHERE s.lang = ${lang} AND c.embedding_model = ${env().EMBEDDING_MODEL}

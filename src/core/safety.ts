@@ -646,7 +646,8 @@ export function needsProfessional(situations: Situation[]): boolean {
 /* ---------- Claims ---------- */
 
 const FORBIDDEN_CLAIMS = [
-  /\b(cures?|heals?|treats?)\b(?! yourself)/i,
+  // "They do not treat a condition" is a warning, not a claim.
+  /(?<!\bnot )\b(cures?|heals?|treats?)\b(?! yourself)/i,
   /\bmedical(ly)? proven\b|\bclinically\b|\bguarantee/i,
   /\b(completely|perfectly|totally|absolutely|100 ?%) safe\b|\bis safe (for|during|to)\b|\bsafe for (pregnan|child|bab|you)/i,
   /\b(guérit|soigne|traite)\b|\bsans (aucun )?(danger|risque)\b|\bsûre? (pour|pendant)\b/i,

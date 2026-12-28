@@ -1,6 +1,6 @@
-import type { Language } from "@/core/catalog";
+import { CONCERNS, type Language } from "@/core/catalog";
 import { detectLanguage } from "@/core/language";
-import { findOutsideOils } from "@/core/mentions";
+import { asksPrice, findOutsideOils } from "@/core/mentions";
 import {
   assess,
   detectSituations,
@@ -36,6 +36,8 @@ export type Answer = {
   removed: Removal[];
   /** "model" when a language model wrote the text, "guide" when it is quoted. */
   writtenBy: "model" | "guide" | "rules";
+  /** The configured model did not answer: do not keep this answer. */
+  degraded: boolean;
   timings: Record<string, number>;
 };
 
@@ -76,6 +78,7 @@ async function safeDraft(
       products: [...deps.context.products.values()].map((p) => ({
         id: p.id,
         name: p.name[lang],
+        goodFor: p.concerns.map((c) => CONCERNS[c].label.toLowerCase()).join(", "),
         prices: deps.prices(p.id),
       })),
     });
@@ -99,6 +102,8 @@ function picksFromPassages(
     .slice(0, MAX_PICKS)
     .map((id) => ({ id, reason: "" }));
 }
+
+const sentenceCase = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 function quotePassage(passage: Passage): string {
   const [, ...body] = passage.content.split("\n");
@@ -148,6 +153,7 @@ export async function answerQuestion(
     precautions: [],
     products: [],
     removed: [] as Removal[],
+    degraded: false,
     timings,
   };
   const finish = (
@@ -187,6 +193,7 @@ export async function answerQuestion(
   const drafting = performance.now();
   const draft = await safeDraft(deps, question, lang, passages);
   mark("model", drafting);
+  base.degraded = deps.model !== null && draft === null;
 
   const situations = SITUATIONS.filter(
     (s) => fromRules.includes(s) || (MODEL_MAY_ADD.includes(s) && draft?.situations.includes(s)),
@@ -316,9 +323,14 @@ export async function answerQuestion(
     return finish({ kind: "unknown", text: say.unknown, writtenBy: "rules", removed });
   }
   const showsOils = best.kind === "card" || (draft !== null && products.length > 0);
+  const priced = asksPrice(question.text) ? mentioned : [];
   return finish({
     kind: "answer",
-    text: showsOils ? say.fromGuide : `${say.fromGuide}\n${quotePassage(best)}`,
+    text: priced.length
+      ? priced.map((id) => `${sentenceCase(nameOf(id))}: ${deps.prices(id)}.`).join("\n")
+      : showsOils
+        ? say.fromGuide
+        : `${say.fromGuide}\n${quotePassage(best)}`,
     products: showsOils ? products : [],
     sources: showsOils ? sources : [sourceOf(best)],
     removed,

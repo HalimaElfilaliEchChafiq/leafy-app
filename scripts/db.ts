@@ -1,7 +1,9 @@
-/** Database commands: migrate, seed, demo, reindex. Several can be given in one call. */
+/** Database commands: create (first), migrate, seed, demo, reindex. Several can be given in one call. */
 import { sql } from "drizzle-orm";
+import postgres from "postgres";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { db } from "@/db/client";
+import { env } from "@/server/env";
 import { reindexAll, seedDemoOrders, seedStore } from "@/server/seed";
 
 const COMMANDS: Record<string, () => Promise<string>> = {
@@ -17,8 +19,26 @@ const COMMANDS: Record<string, () => Promise<string>> = {
   },
 };
 
+/** Creates the database named in DATABASE_URL when it does not exist yet. */
+async function createDatabase() {
+  const url = new URL(env().DATABASE_URL);
+  const name = decodeURIComponent(url.pathname.slice(1));
+  url.pathname = "/postgres";
+  const admin = postgres(url.toString(), { max: 1 });
+  try {
+    const found = await admin`SELECT 1 FROM pg_database WHERE datname = ${name}`;
+    if (found.length === 0) await admin`CREATE DATABASE ${admin(name)}`;
+  } finally {
+    await admin.end();
+  }
+}
+
 async function main() {
   const names = process.argv.slice(2);
+  if (names[0] === "create") {
+    await createDatabase();
+    names.shift();
+  }
   if (names.length === 0 || names.some((n) => !COMMANDS[n])) {
     throw new Error(`Usage: db <${Object.keys(COMMANDS).join("|")}> ...`);
   }

@@ -86,7 +86,7 @@ export async function ask(
       recommended: answer.products.map((p) => p.id),
       timings: answer.timings,
     });
-  if (cacheable) {
+  if (cacheable && !answer.degraded) {
     const value: Cached = { answer, steps };
     await db().insert(advisorCache).values({ key, answer: value }).onConflictDoNothing();
   }

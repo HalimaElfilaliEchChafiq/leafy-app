@@ -248,6 +248,22 @@ describe("without a model", () => {
     expect(answer).toMatchObject({ writtenBy: "guide", kind: "answer" });
     expect(answer.products[0]!.id).toBe("argan");
   });
+  it.each(["How much is castor oil?", "Combien coûte l'huile de ricin ?", "بكم زيت الخروع؟"])(
+    "gives the price of every size: %s",
+    async (text) => {
+      const answer = await answerQuestion(setup(null), { text });
+      for (const format of catalog.products.find((p) => p.id === "castor")!.formats)
+        expect(answer.text).toContain(
+          formatMad(
+            productPrice(
+              catalog,
+              catalog.products.find((p) => p.id === "castor")!,
+              format,
+            ),
+          ),
+        );
+    },
+  );
   it("quotes the delivery section", async () => {
     const answer = await answerQuestion(setup(null), {
       text: "How long does delivery take in Morocco?",
@@ -261,9 +277,12 @@ describe("without a model", () => {
       warmUp: () => Promise.resolve(),
       draft: () => Promise.reject(new Error("offline")),
     };
-    expect(
-      (await answerQuestion(setup(broken), { text: "Which oil softens a beard?" })).writtenBy,
-    ).toBe("guide");
+    const question = { text: "Which oil softens a beard?" };
+    expect(await answerQuestion(setup(broken), question)).toMatchObject({
+      writtenBy: "guide",
+      degraded: true,
+    });
+    expect((await answerQuestion(setup(null), question)).degraded).toBe(false);
     expect(warn).toHaveBeenCalledOnce();
   });
 });

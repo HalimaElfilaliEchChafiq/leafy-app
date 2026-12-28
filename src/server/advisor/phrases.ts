@@ -145,3 +145,11 @@ export function joinNames(names: string[], lang: Language): string {
   const last = lang === "ar" ? ` و${names.at(-1)}` : ` ${PHRASES[lang].and} ${names.at(-1)}`;
   return names.slice(0, -1).join(separator) + last;
 }
+
+/** Shown before the first question. */
+export const exampleQuestions: { lang: Language; text: string }[] = [
+  { lang: "en", text: "Which oil suits dry ends?" },
+  { lang: "en", text: "I'm pregnant and I have dandruff. Can I use tea tree oil?" },
+  { lang: "fr", text: "Quelle huile pour une peau grasse ?" },
+  { lang: "ar", text: "كيف أستعمل زيت الأركان للشعر؟" },
+];

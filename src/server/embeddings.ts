@@ -1,6 +1,7 @@
 import { env } from "./env";
 
-const TIMEOUT_MS = 20_000;
+/** A customer waits for a question. Indexing may also have to load the model from disk. */
+const TIMEOUT_MS = { query: 20_000, passage: 180_000 };
 
 /** Some models expect an instruction in front of a question. */
 function asQuery(model: string, text: string): string {
@@ -25,7 +26,7 @@ export async function embed(
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ model, input: texts.map((t) => prepare(model, t)), keep_alive: "30m" }),
-    signal: AbortSignal.timeout(TIMEOUT_MS),
+    signal: AbortSignal.timeout(TIMEOUT_MS[role]),
   });
   if (!response.ok) throw new Error(`Embedding request failed with status ${response.status}`);
   const { embeddings } = (await response.json()) as { embeddings: number[][] };

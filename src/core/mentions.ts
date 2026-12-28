@@ -196,6 +196,13 @@ export function findOutsideOils(message: string, knownWords: Set<string>): strin
   );
 }
 
+const PRICE_QUESTION =
+  /\b(prices?|prix|tarifs?|combien|coutent?|costs?|how much (is|are|for))\b|سعر|اسعار|ثمن|بكم|شحال|تكلف/;
+
+export function asksPrice(message: string): boolean {
+  return PRICE_QUESTION.test(fold(message));
+}
+
 export function knownNameWords(products: Pick<Product, "id" | "name">[]): Set<string> {
   return new Set(buildNames(products).flatMap((n) => n.words));
 }
