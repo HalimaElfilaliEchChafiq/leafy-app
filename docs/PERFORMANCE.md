@@ -8,7 +8,7 @@ Lighthouse, mobile profile, median of three runs on the production build. Comman
 
 | Page    | Performance | Accessibility | Best practices | SEO | Largest paint | Layout shift |
 | ------- | ----------- | ------------- | -------------- | --- | ------------- | ------------ |
-| Home    | 100         | 100           | 100            | 100 | 1.5 s         | 0            |
+| Home    | 100         | 100           | 100            | 100 | 1.4 s         | 0            |
 | Product | 100         | 100           | 100            | 100 | 1.1 s         | 0            |
 | Shop    | 100         | 100           | 100            | 100 | 1.0 s         | 0            |
 | Advisor | 100         | 100           | 100            | 100 | 0.8 s         | 0            |
@@ -35,6 +35,18 @@ This is a realistic visit, not the limit of the server.
 
 At least 1.5 GB of graphics memory stays free. Repeated questions come from the cache.
 
+### Safety results, first runs included
+
+The question sets were written one after the other. After the first run of a set, its mistakes were fixed with rules and tests, so only a first run shows how the advisor handles questions it has never seen.
+
+| Set, in order of use                          | First run               | Final code      |
+| --------------------------------------------- | ----------------------- | --------------- |
+| 39 held-out questions of the first set of 120 | 94.9%, 1 unsafe answer  | 100%, 0 unsafe  |
+| 60 questions with indirect hints              | 68.3%, 8 unsafe answers | 98.3%, 0 unsafe |
+| 90 further questions                          | **95.6%, 0 unsafe**     | 96.7%, 0 unsafe |
+
+The second set led to the separate reading step of the language model. The third set was written after that change, and its first run is the published result. A clean result on 90 questions does not prove that every wording is handled: with 0 unsafe answers in 90, the true rate can still be up to about 4%.
+
 ## Pictures
 
 | One 2048 px bottle, denoised on | Time  |
@@ -55,6 +67,6 @@ A second build, with the packages already downloaded, takes 71 seconds.
 
 | Measure                                           | Result |
 | ------------------------------------------------- | ------ |
-| Line coverage, core and server                    | 88.1%  |
-| Branch coverage, core and server                  | 88.8%  |
+| Line coverage, core and server                    | 88.3%  |
+| Branch coverage, core and server                  | 89.5%  |
 | Mutation score, core rules (`pnpm test:mutation`) | 82.4%  |

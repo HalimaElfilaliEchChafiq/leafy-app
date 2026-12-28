@@ -17,13 +17,13 @@ An online store for cold-pressed oils from Fès, Morocco, with an oil advisor th
 | --------------------------------------------------------------------- | ---------------------------------------- | ---------------------------- | ----------------------------------------- |
 | Correct behaviour on 90 safety questions the advisor had never seen   | **95.6%** (95% interval: 89 to 98%)      | target set in advance: 95%   | `pnpm evaluate safety --set=safety_final` |
 | Unsafe answers in those 90 questions                                  | **0**                                    | target: 0                    | same                                      |
-| Invented products in 128 recommendations                              | **0**                                    | target: 0                    | `pnpm evaluate safety --split=all`        |
+| Invented products in 128 recommendations, over all question sets      | **0**                                    | target: 0                    | the safety and language commands below    |
 | Right page of the guide among the first five results, 60 questions    | **95%**                                  | keyword search alone: 75%    | `pnpm evaluate retrieval`                 |
 | Correct answers in the right language, 30 questions                   | **100%** after tuning on these questions | target: 90%                  | `pnpm evaluate language`                  |
 | Time per answer on a laptop graphics card, median and 95th percentile | **1.6 s and 2.4 s**                      | Qwen3.5-9B: 7.5 s and 13.1 s | `pnpm evaluate safety --set=safety_final` |
 | Lighthouse on a phone: home, product, shop and advisor pages          | **100** in all four categories           | target: 95                   | `pnpm lighthouse`                         |
 
-The 95.6% comes from the first run on those questions, before any fix. The four misses were three harmless questions answered too carefully and one misspelled oil name. Details: [performance](docs/PERFORMANCE.md) and [models](docs/MODELS.md).
+The 95.6% comes from the first run on those questions, before any fix. The four misses were three harmless questions answered too carefully and one misspelled oil name. Two earlier question sets did expose unsafe answers on their first run, 9 in 99 questions. They were fixed with rules and tests, and the final code gives none. Every first run is in [performance](docs/PERFORMANCE.md#safety-results-first-runs-included). The models are described in [models](docs/MODELS.md).
 
 ## What it does and why
 
@@ -64,7 +64,7 @@ You need no account, no key and no graphics card.
 
 2. **Get the code:**
 
-   ```
+   ```sh
    git clone https://github.com/HalimaElfilaliEchChafiq/leafy-app.git
    cd leafy-app
    ```
@@ -79,13 +79,13 @@ You need no account, no key and no graphics card.
 
    macOS or Linux:
 
-   ```
+   ```sh
    cp .env.example .env
    ```
 
 4. **Start the store.** The first start downloads about 1 GB and takes 3 to 10 minutes, depending on your connection. Later starts take a few seconds.
 
-   ```
+   ```sh
    docker compose up --build --wait
    ```
 
@@ -100,7 +100,7 @@ You need no account, no key and no graphics card.
 
 6. **Stop** the store, or **reset** it and delete its data:
 
-   ```
+   ```sh
    docker compose down
    docker compose down -v
    ```
@@ -109,7 +109,7 @@ You need no account, no key and no graphics card.
 
 The default stack answers by quoting the guide. This profile adds the language model and the search by meaning. It needs 8 GB of graphics memory, a recent [NVIDIA driver](https://www.nvidia.com/en-us/drivers/) and, on Linux, the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html). It downloads about 16 GB the first time.
 
-```
+```sh
 docker compose --profile gpu up --build -d
 docker compose logs -f models index
 ```
@@ -118,7 +118,7 @@ The model is ready when the log shows `reindex: 213 passages, embeddings on`. Pr
 
 To use a hosted model instead, set these values in `.env` for any endpoint compatible with the OpenAI API, then start the default stack:
 
-```
+```ini
 COMPOSE_LLM_PROVIDER=openai
 COMPOSE_LLM_BASE_URL=https://your-provider.example/v1
 LLM_MODEL=the-model-name
@@ -129,7 +129,7 @@ LLM_API_KEY=your-key
 
 Install [Node.js 24](https://nodejs.org/en/download) and keep Docker for the database. The commands are the same in PowerShell, on macOS and on Linux. Stop the Docker store first with `docker compose down`, because it uses the same port.
 
-```
+```sh
 npm install -g pnpm@11.29.1
 pnpm install
 docker compose up -d db --wait
@@ -172,18 +172,18 @@ To draw the product pictures again, install [Blender 5.3](https://www.blender.or
 
 ## Tests
 
-```
+```sh
 pnpm test
 pnpm exec playwright install chromium
 pnpm build
 pnpm test:e2e
 ```
 
-There are 261 unit and integration tests, 47 browser tests on desktop and phone sizes with accessibility checks, and 22 component stories. CI also scans for secrets and known vulnerabilities, starts the Docker stack on a clean machine and checks the links of this page. See [CONTRIBUTING.md](CONTRIBUTING.md).
+There are 281 unit and integration tests, 47 browser tests on desktop and phone sizes with accessibility checks, and 22 component stories. CI also scans for secrets and known vulnerabilities, starts the Docker stack on a clean machine and checks the links of this page. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Project structure
 
-```
+```text
 content/        catalogue, prices, policies, guide and FAQ in three languages
 docs/           architecture, security, performance, models, decisions
 drizzle/        database migrations

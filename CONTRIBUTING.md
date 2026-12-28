@@ -4,13 +4,13 @@
 
 Follow "Local development" in the [README](README.md), then turn on the Git hooks once:
 
-```
+```sh
 git config core.hooksPath .githooks
 ```
 
 ## Before you commit
 
-```
+```sh
 pnpm guard && pnpm format && pnpm lint && pnpm typecheck && pnpm test
 pnpm build && pnpm test:e2e
 ```
