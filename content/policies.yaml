@@ -1,0 +1,12 @@
+# Commercial policies used by the cart, the checkout, the advisor and the tests.
+delivery:
+  free_cities: ["Fès", "Meknès"]
+  flat_fee: 35
+  free_from: 300
+  estimate: "24 to 72 hours"
+payment: "Cash on delivery"
+returns:
+  days: 7
+  condition: "Unopened products"
+contact:
+  instagram: "leaf___y"

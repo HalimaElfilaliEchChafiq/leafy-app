@@ -1,0 +1,364 @@
+# Single source of truth for products and prices.
+# The site, the advisor, the label renderer and the tests all read this file.
+# price(format) = per_ml x volume + packaging, rounded up to the next 5 MAD.
+currency: MAD
+rounding: 5
+blending_fee: 15
+essential_oil_limit_percent: 2
+
+formats:
+  classic-30: { label: "30 ml bottle", volume_ml: 30, packaging: 12 }
+  pipette-30: { label: "30 ml with pipette", volume_ml: 30, packaging: 18 }
+  classic-50: { label: "50 ml bottle", volume_ml: 50, packaging: 15 }
+  jar-30: { label: "30 ml jar", volume_ml: 30, packaging: 14 }
+  dropper-10: { label: "10 ml with dropper insert", volume_ml: 10, packaging: 12 }
+
+products:
+  - id: sweet-almond
+    name: { en: "Sweet Almond", fr: "Amande douce", ar: "اللوز الحلو" }
+    latin: "Prunus amygdalus dulcis"
+    kind: pressed
+    formats: [classic-30, pipette-30, classic-50]
+    per_ml: 1.4
+    max_blend_percent: 100
+    texture: light
+    scent: none
+    concerns: [dry-skin, sensitive-skin, dry-hair, nails, massage]
+    tagline: "A soft everyday oil for dry and delicate skin."
+    origin: "Pressed from the kernels of the sweet almond tree, which flowers at the very end of winter."
+  - id: bitter-almond
+    name: { en: "Bitter Almond", fr: "Amande amère", ar: "اللوز المر" }
+    latin: "Prunus amygdalus amara"
+    kind: pressed
+    formats: [classic-30, pipette-30, classic-50]
+    per_ml: 2.2
+    max_blend_percent: 10
+    texture: light
+    scent: strong
+    concerns: [massage]
+    tagline: "A scented accent for body blends."
+    origin: "A cosmetic preparation of bitter almonds, valued for the scent people recognise as almond."
+  - id: sesame
+    name: { en: "Sesame", fr: "Sésame", ar: "السمسم" }
+    latin: "Sesamum indicum"
+    kind: pressed
+    formats: [classic-30, pipette-30, classic-50]
+    per_ml: 1.1
+    max_blend_percent: 100
+    texture: medium
+    scent: soft
+    concerns: [dry-skin, dry-hair, massage]
+    tagline: "The traditional massage oil, rich and comforting."
+    origin: "Pressed from the small seeds of one of the oldest oil crops still grown."
+  - id: coconut
+    name: { en: "Coconut", fr: "Coco", ar: "جوز الهند" }
+    latin: "Cocos nucifera"
+    kind: pressed
+    formats: [jar-30]
+    per_ml: 1.3
+    max_blend_percent: 100
+    texture: rich
+    scent: soft
+    concerns: [dry-skin, dry-hair, curly-hair]
+    tagline: "A balm in cool weather, an oil in your hands."
+    origin: "Pressed from coconut pulp. It sets when it is cool, so it comes in a jar."
+  - id: jojoba
+    name: { en: "Jojoba", fr: "Jojoba", ar: "الجوجوبا" }
+    latin: "Simmondsia chinensis"
+    kind: pressed
+    formats: [classic-30, pipette-30, classic-50]
+    per_ml: 2.4
+    max_blend_percent: 100
+    texture: light
+    scent: none
+    concerns: [oily-skin, oily-scalp, dull-hair]
+    tagline: "Light and balancing, close to the skin's own sebum."
+    origin: "Pressed from the seeds of a desert shrub. It is a liquid wax with a very light touch."
+  - id: neem
+    name: { en: "Neem", fr: "Neem", ar: "النيم" }
+    latin: "Azadirachta indica"
+    kind: pressed
+    formats: [classic-30, pipette-30, classic-50]
+    per_ml: 1.6
+    max_blend_percent: 10
+    texture: medium
+    scent: strong
+    concerns: [oily-skin, oily-scalp]
+    tagline: "A strong oil, used in small amounts."
+    origin: "Pressed from neem seeds. The smell is powerful, which is why it belongs in a blend."
+  - id: argan
+    name: { en: "Argan", fr: "Argan", ar: "الأركان" }
+    latin: "Argania spinosa"
+    kind: pressed
+    formats: [classic-30, pipette-30, classic-50]
+    per_ml: 2.6
+    max_blend_percent: 100
+    texture: medium
+    scent: soft
+    concerns: [dry-skin, mature-skin, dry-hair, dull-hair, damaged-hair, beard]
+    tagline: "Morocco's own oil, for skin, lengths and beard."
+    origin: "Pressed from the kernels of the argan tree, which grows wild in the south-west of Morocco."
+  - id: frankincense
+    name: { en: "Frankincense", fr: "Luban (oliban)", ar: "اللبان الذكر" }
+    latin: "Boswellia"
+    kind: infused
+    formats: [classic-30, pipette-30, classic-50]
+    per_ml: 2.4
+    max_blend_percent: 20
+    texture: medium
+    scent: strong
+    concerns: [mature-skin, massage]
+    tagline: "Resin and warmth, for the evening."
+    origin: "Resin tears collected from the bark of the Boswellia tree, steeped in a vegetable oil."
+  - id: prickly-pear-seed
+    name: { en: "Prickly Pear Seed", fr: "Pépins de figue de barbarie", ar: "بذور التين الشوكي" }
+    latin: "Opuntia ficus-indica"
+    kind: pressed
+    formats: [classic-30, pipette-30, classic-50]
+    per_ml: 9
+    max_blend_percent: 100
+    texture: light
+    scent: soft
+    concerns: [mature-skin, dry-skin, dull-skin, dry-hair]
+    tagline: "Precious, and used a few drops at a time."
+    origin: "Pressed from the hard little seeds of the prickly pear. A great many seeds make very little oil."
+  - id: castor
+    name: { en: "Castor", fr: "Ricin", ar: "الخروع" }
+    latin: "Ricinus communis"
+    kind: pressed
+    formats: [classic-30, pipette-30, classic-50]
+    per_ml: 0.9
+    max_blend_percent: 50
+    texture: rich
+    scent: none
+    concerns: [dry-hair, damaged-hair, nails]
+    tagline: "Thick and rich, for fragile lengths and nails."
+    origin: "Pressed from castor seeds. It is one of the thickest vegetable oils, so it mixes well with lighter ones."
+  - id: black-seed
+    name: { en: "Black Seed", fr: "Nigelle", ar: "الحبة السوداء" }
+    latin: "Nigella sativa"
+    kind: pressed
+    formats: [classic-30, pipette-30, classic-50]
+    per_ml: 1.3
+    max_blend_percent: 25
+    texture: medium
+    scent: strong
+    concerns: [oily-skin]
+    tagline: "An active oil to dilute with softer ones."
+    origin: "Pressed from the black seeds that also flavour Moroccan breads."
+  - id: flaxseed
+    name: { en: "Flaxseed", fr: "Lin", ar: "الكتان" }
+    latin: "Linum usitatissimum"
+    kind: pressed
+    formats: [classic-30, pipette-30, classic-50]
+    per_ml: 1
+    max_blend_percent: 50
+    texture: medium
+    scent: soft
+    concerns: [dry-skin, mature-skin, dry-hair]
+    tagline: "Rich in essential fatty acids, best in a blend."
+    origin: "Pressed from flax seeds. It is sensitive to heat and light, so keep it in a cool cupboard."
+  - id: tea-tree
+    name: { en: "Tea Tree", fr: "Tea tree", ar: "شجرة الشاي" }
+    latin: "Melaleuca alternifolia"
+    kind: essential
+    formats: [dropper-10]
+    per_ml: 6.3
+    max_blend_percent: 1
+    texture: light
+    scent: strong
+    concerns: [oily-skin, dandruff, oily-scalp]
+    tagline: "A concentrated essential oil, always diluted."
+    origin: "Drawn from the leaves of the tea tree. A few drops are enough for a whole bottle."
+  - id: peppermint
+    name: { en: "Peppermint", fr: "Menthe poivrée", ar: "النعناع" }
+    latin: "Mentha piperita"
+    kind: essential
+    formats: [dropper-10]
+    per_ml: 5.5
+    max_blend_percent: 1
+    texture: light
+    scent: strong
+    concerns: [massage]
+    tagline: "A cool, fresh feeling for tired legs."
+    origin: "Drawn from mint leaves. Its freshness is immediate, so it is used in very small amounts."
+  - id: sage
+    name: { en: "Sage", fr: "Sauge", ar: "السالمية" }
+    latin: "Salvia officinalis"
+    kind: essential
+    formats: [dropper-10]
+    per_ml: 7.5
+    max_blend_percent: 0.5
+    texture: light
+    scent: strong
+    concerns: [oily-scalp, dull-hair]
+    tagline: "Toning, for an oily scalp."
+    origin: "Drawn from sage leaves, a familiar plant in Moroccan kitchens."
+  - id: sunflower
+    name: { en: "Sunflower", fr: "Tournesol", ar: "نوار الشمس" }
+    latin: "Helianthus annuus"
+    kind: pressed
+    formats: [classic-30, pipette-30, classic-50]
+    per_ml: 0.7
+    max_blend_percent: 100
+    texture: light
+    scent: none
+    concerns: [dry-skin, massage]
+    tagline: "A light base for almost any blend."
+    origin: "Pressed from sunflower seeds. It is naturally rich in vitamin E."
+  - id: pumpkin-seed
+    name: { en: "Pumpkin Seed", fr: "Pépins de courge", ar: "اليقطين" }
+    latin: "Cucurbita pepo"
+    kind: pressed
+    formats: [classic-30, pipette-30, classic-50]
+    per_ml: 2
+    max_blend_percent: 100
+    texture: medium
+    scent: soft
+    concerns: [dry-skin, dry-hair]
+    tagline: "Nourishing, for dry skin and dry ends."
+    origin: "Pressed from pumpkin seeds, which give it a deep green colour."
+  - id: rosemary
+    name: { en: "Rosemary (Azir)", fr: "Romarin (Azir)", ar: "أزير (إكليل الجبل)" }
+    latin: "Salvia rosmarinus"
+    kind: essential
+    formats: [dropper-10]
+    per_ml: 5.5
+    max_blend_percent: 1
+    texture: light
+    scent: strong
+    concerns: [dull-hair, oily-scalp]
+    tagline: "A stimulating note for dull hair."
+    origin: "Drawn from the leaves of rosemary, called azir in Morocco."
+  - id: chamomile
+    name: { en: "Chamomile", fr: "Camomille", ar: "البابونج" }
+    latin: "Matricaria chamomilla"
+    kind: infused
+    formats: [classic-30, pipette-30, classic-50]
+    per_ml: 2
+    max_blend_percent: 100
+    texture: light
+    scent: soft
+    concerns: [sensitive-skin, dry-skin]
+    tagline: "Calm in a bottle, for skin that reacts easily."
+    origin: "Chamomile flowers steeped in a vegetable oil."
+  - id: lemon-verbena
+    name: { en: "Lemon Verbena (Louiza)", fr: "Verveine citronnée", ar: "اللويزة" }
+    latin: "Aloysia citrodora"
+    kind: essential
+    formats: [dropper-10]
+    per_ml: 14
+    max_blend_percent: 0.5
+    texture: light
+    scent: strong
+    concerns: [massage]
+    tagline: "Fresh and lemony, for a relaxing massage."
+    origin: "Drawn from lemon verbena leaves, known at every Moroccan tea table as louiza."
+  - id: algae
+    name: { en: "Algae", fr: "Algues", ar: "الطحالب" }
+    latin: "Marine algae"
+    kind: infused
+    formats: [classic-30, pipette-30, classic-50]
+    per_ml: 2
+    max_blend_percent: 100
+    texture: medium
+    scent: soft
+    concerns: [body-toning]
+    tagline: "A toning body oil for legs and thighs."
+    origin: "Seaweed steeped in a vegetable oil."
+  - id: apricot-kernel
+    name: { en: "Apricot Kernel", fr: "Noyau d’abricot", ar: "نواة المشمش" }
+    latin: "Prunus armeniaca"
+    kind: pressed
+    formats: [classic-30, pipette-30, classic-50]
+    per_ml: 1.5
+    max_blend_percent: 100
+    texture: light
+    scent: soft
+    concerns: [dull-skin, dry-skin, massage]
+    tagline: "A silky oil with a healthy glow."
+    origin: "Pressed from the kernels inside apricot stones."
+  - id: grapeseed
+    name: { en: "Grapeseed", fr: "Pépins de raisin", ar: "بذور العنب" }
+    latin: "Vitis vinifera"
+    kind: pressed
+    formats: [classic-30, pipette-30, classic-50]
+    per_ml: 1.2
+    max_blend_percent: 100
+    texture: light
+    scent: none
+    concerns: [oily-skin, dull-hair, massage]
+    tagline: "Light and quick to absorb."
+    origin: "Pressed from grape seeds. It leaves almost no film on the skin."
+  - id: shea-butter
+    name: { en: "Shea Butter", fr: "Beurre de karité", ar: "زبدة الشيا" }
+    latin: "Vitellaria paradoxa"
+    kind: pressed
+    formats: [jar-30]
+    per_ml: 1.4
+    max_blend_percent: 100
+    texture: rich
+    scent: soft
+    concerns: [dry-skin, mature-skin, dry-hair, curly-hair]
+    tagline: "Dense protection for very dry skin."
+    origin: "A butter made from the nuts of the shea tree. It melts between warm hands."
+  - id: fenugreek
+    name: { en: "Fenugreek (Halba)", fr: "Fenugrec (Halba)", ar: "الحلبة" }
+    latin: "Trigonella foenum-graecum"
+    kind: pressed
+    formats: [classic-30, pipette-30, classic-50]
+    per_ml: 1.5
+    max_blend_percent: 50
+    texture: medium
+    scent: strong
+    concerns: [dry-hair, massage]
+    tagline: "A nourishing oil bath with a strong scent."
+    origin: "From fenugreek seeds, called halba in Morocco."
+  - id: clove
+    name: { en: "Clove", fr: "Clou de girofle", ar: "القرنفل" }
+    latin: "Syzygium aromaticum"
+    kind: essential
+    formats: [dropper-10]
+    per_ml: 5
+    max_blend_percent: 0.5
+    texture: light
+    scent: strong
+    concerns: [massage]
+    tagline: "Warm and spicy, a trace at a time."
+    origin: "Drawn from dried clove buds. It is one of the strongest oils in the collection."
+  - id: tiger-nut
+    name: { en: "Tiger Nut (Souchet)", fr: "Souchet", ar: "السعد" }
+    latin: "Cyperus esculentus"
+    kind: pressed
+    formats: [classic-30, pipette-30, classic-50]
+    per_ml: 3
+    max_blend_percent: 100
+    texture: light
+    scent: soft
+    concerns: [dry-skin, massage]
+    tagline: "Comfort care after hair removal."
+    origin: "Pressed from souchet tubers, a small root with a long history."
+  - id: thyme
+    name: { en: "Thyme (Zaatar)", fr: "Thym (Zaâtar)", ar: "الزعتر" }
+    latin: "Thymus vulgaris"
+    kind: essential
+    formats: [dropper-10]
+    per_ml: 6.5
+    max_blend_percent: 0.5
+    texture: light
+    scent: strong
+    concerns: [oily-skin, oily-scalp]
+    tagline: "Very powerful, for well-diluted blends only."
+    origin: "Drawn from the leaves of thyme, which grows wild on Moroccan hillsides."
+  - id: rose
+    name: { en: "Traditional Rose", fr: "Rose traditionnelle", ar: "الورد البلدي" }
+    latin: "Rosa damascena"
+    kind: infused
+    formats: [classic-30, pipette-30, classic-50]
+    per_ml: 3.2
+    max_blend_percent: 100
+    texture: light
+    scent: soft
+    concerns: [dry-skin, mature-skin, massage]
+    tagline: "Petals and softness, for dry or mature skin."
+    origin: "Rose petals steeped in a vegetable oil."
