@@ -82,7 +82,7 @@ function Results({
       product={r.product}
       reason={`Our guide says: “${r.reason}.”`}
       matches={r.matches}
-      source={{ href: `/guide/en/${r.source.slug}`, label: `${r.product.name}, our guide` }}
+      source={{ href: `/guide/en/${r.source.slug}`, label: `Source: ${r.product.name}, our guide` }}
       notes={[
         ...r.precautions.map((p) => p.text),
         ...(r.status === "no-information"
@@ -207,7 +207,7 @@ export function Quiz() {
           <div aria-hidden className="h-px flex-1 bg-line">
             <div
               className="h-px origin-left bg-forest transition-transform duration-[240ms]"
-              style={{ transform: `scaleX(${(step + 1) / TITLES.length})` }}
+              style={{ transform: `scaleX(${Math.min(1, (step + 1) / LAST)})` }}
             />
           </div>
           {step > 0 && (

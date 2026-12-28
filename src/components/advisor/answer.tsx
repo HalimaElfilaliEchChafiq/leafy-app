@@ -7,16 +7,22 @@ const LABELS = {
   en: {
     precautions: "From our guide, word for word",
     sources: "Sources",
+    source: "Source",
+    guide: "our guide",
     none: "Our guide has no information about this oil for your situation.",
   },
   fr: {
     precautions: "Extrait de notre guide, mot pour mot",
     sources: "Sources",
+    source: "Source",
+    guide: "notre guide",
     none: "Notre guide n'a pas d'information sur cette huile pour votre situation.",
   },
   ar: {
     precautions: "من دليلنا، حرفيًا",
     sources: "المصادر",
+    source: "المصدر",
+    guide: "دليلنا",
     none: "لا توجد في دليلنا معلومات عن هذا الزيت في حالتك.",
   },
 } as const;
@@ -70,7 +76,10 @@ export function AnswerView({ answer, products }: { answer: Answer; products: Pro
                   lead={i === 0 && answer.products.length > 1}
                   reason={p.reason}
                   lang={lang}
-                  source={{ href: `/guide/${lang}/${p.id}`, label: "our guide" }}
+                  source={{
+                    href: `/guide/${lang}/${p.id}`,
+                    label: `${say.source}: ${product.name}, ${say.guide}`,
+                  }}
                   notes={[
                     ...p.precautions.map((x) => x.text),
                     ...(answer.situations.length > 0 && p.status === "no-information"

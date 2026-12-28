@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
-import { Chat, type Example } from "@/components/advisor/chat";
+import { headers } from "next/headers";
+import { Chat } from "@/components/advisor/chat";
 import { PageHeading } from "@/components/ui";
-import { exampleQuestions } from "@/server/advisor/phrases";
+import type { Language } from "@/core/catalog";
+import { EXAMPLES } from "@/server/advisor/phrases";
 
 export const metadata: Metadata = {
   title: "Ask the advisor",
@@ -10,8 +12,14 @@ export const metadata: Metadata = {
   alternates: { canonical: "/advisor" },
 };
 
-export default function AdvisorPage() {
-  const examples: Example[] = exampleQuestions;
+/** The first language of the browser that the advisor speaks. */
+async function browserLanguage(): Promise<Language> {
+  const accepted = (await headers()).get("accept-language") ?? "";
+  return (/\b(en|fr|ar)\b/i.exec(accepted)?.[1]?.toLowerCase() as Language | undefined) ?? "en";
+}
+
+export default async function AdvisorPage() {
+  const lang = await browserLanguage();
   return (
     <>
       <PageHeading title="Ask the advisor">
@@ -20,7 +28,7 @@ export default function AdvisorPage() {
           know.
         </p>
       </PageHeading>
-      <Chat examples={examples} />
+      <Chat examples={EXAMPLES[lang]} lang={lang} />
     </>
   );
 }

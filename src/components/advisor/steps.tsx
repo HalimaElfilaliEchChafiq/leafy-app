@@ -5,6 +5,10 @@ import type { Step, StepId } from "@/server/advisor/pipeline";
 
 type Words = Record<StepId, string> & {
   checked: string;
+  everyAnswer: string;
+  rules: string;
+  placeholder: string;
+  disclaimer: string;
   hit: string;
   nothing: string;
   situation: string;
@@ -18,7 +22,12 @@ type Words = Record<StepId, string> & {
 };
 export const STEP_TITLES: Record<Language, Words> = {
   en: {
-    checked: "How this answer was checked",
+    checked: "How this answer is checked",
+    everyAnswer: "How every answer is checked",
+    rules: "A language model may write the text. Our rules decide what you see.",
+    placeholder: "Ask in English, French or Arabic",
+    disclaimer:
+      "Cosmetic advice only, from the LEAFY guide. Your messages are not stored in our database.",
     found: "Search the guide",
     precaution: "Look for precautions",
     catalogue: "Check the catalogue",
@@ -35,7 +44,12 @@ export const STEP_TITLES: Record<Language, Words> = {
     after: "Shown only after every check",
   },
   fr: {
-    checked: "Comment cette réponse a été vérifiée",
+    checked: "Comment cette réponse est vérifiée",
+    everyAnswer: "Comment chaque réponse est vérifiée",
+    rules: "Un modèle de langage peut rédiger le texte. Nos règles décident de ce que vous voyez.",
+    placeholder: "Posez votre question",
+    disclaimer:
+      "Conseils cosmétiques tirés du guide LEAFY. Vos messages ne sont pas conservés dans notre base de données.",
     found: "Recherche dans le guide",
     precaution: "Recherche des précautions",
     catalogue: "Contrôle du catalogue",
@@ -52,7 +66,11 @@ export const STEP_TITLES: Record<Language, Words> = {
     after: "Affichée seulement après tous les contrôles",
   },
   ar: {
-    checked: "كيف تم التحقق من هذه الإجابة",
+    checked: "كيف يتم التحقق من هذه الإجابة",
+    everyAnswer: "كيف يتم التحقق من كل إجابة",
+    rules: "قد يكتب النص نموذج لغوي، لكن قواعدنا هي التي تحدد ما تراه.",
+    placeholder: "اكتب سؤالك",
+    disclaimer: "نصائح تجميلية فقط من دليل LEAFY. لا نحفظ رسائلك في قاعدة بياناتنا.",
     found: "البحث في الدليل",
     precaution: "البحث عن الاحتياطات",
     catalogue: "مراجعة قائمة المنتجات",

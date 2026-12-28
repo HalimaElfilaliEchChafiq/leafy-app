@@ -64,12 +64,12 @@ export function RecommendationCard({
             {note}
           </p>
         ))}
-        <p className="mt-1 text-xs" dir="ltr">
+        <p className="mt-1 text-xs" lang={lang}>
           <Link
             href={source.href}
             className="inline-block py-1.5 text-gold-ink underline underline-offset-4"
           >
-            Source: {source.label}
+            {source.label}
           </Link>
         </p>
         <AddToCart

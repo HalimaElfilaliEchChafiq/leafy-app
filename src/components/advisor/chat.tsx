@@ -19,13 +19,12 @@ type Turn = {
   products: ProductSummary[];
   error?: string;
 };
-export type Example = { lang: "en" | "fr" | "ar"; text: string };
 
 const HISTORY = 4;
 const MAX_LENGTH = 400;
 const FAILED = "The advisor could not be reached. Check your connection and try again.";
 
-export function Chat({ examples }: { examples: Example[] }) {
+export function Chat({ examples, lang: browser }: { examples: string[]; lang: Language }) {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
@@ -38,6 +37,10 @@ export function Chat({ examples }: { examples: Example[] }) {
     if (turns.length > 0) latest.current?.scrollIntoView({ block: "start", behavior: "smooth" });
   }, [turns.length, last?.answer, last?.error]);
 
+  const lang = last?.lang ?? browser;
+  const say = STEP_TITLES[lang];
+  const text = { lang, dir: lang === "ar" ? "rtl" : "ltr" } as const;
+
   const update = (id: number, change: (turn: Turn) => Partial<Turn>) =>
     setTurns((all) => all.map((t) => (t.id === id ? { ...t, ...change(t) } : t)));
 
@@ -45,7 +48,7 @@ export function Chat({ examples }: { examples: Example[] }) {
     const question = text.trim();
     if (!question || busy) return;
     const id = turns.length;
-    // The same rule as on the server, so that the steps speak the language of the answer.
+    // The steps start in the likely language. The answer then says which one it is.
     const lang = detectLanguage(question, last?.lang);
     const history = turns.map((t) => t.question).slice(-HISTORY);
     const situations = [...new Set(turns.flatMap((t) => t.answer?.situations ?? []))];
@@ -65,7 +68,11 @@ export function Chat({ examples }: { examples: Example[] }) {
         for await (const event of readEvents(response.body)) {
           if (event.type === "step") update(id, (t) => ({ steps: [...t.steps, event.step] }));
           else if (event.type === "answer")
-            update(id, () => ({ answer: event.answer, products: event.products }));
+            update(id, () => ({
+              answer: event.answer,
+              products: event.products,
+              lang: event.answer.lang,
+            }));
           else update(id, () => ({ error: event.message }));
         }
       }
@@ -89,15 +96,15 @@ export function Chat({ examples }: { examples: Example[] }) {
               <h2 className="font-sans text-sm font-bold">Try one of these</h2>
               <ul className="mt-2 border-t border-line">
                 {examples.map((example) => (
-                  <li key={example.text} className="border-b border-line">
+                  <li key={example} className="border-b border-line">
                     <button
                       type="button"
-                      lang={example.lang}
-                      dir={example.lang === "ar" ? "rtl" : "ltr"}
-                      onClick={() => void send(example.text)}
+                      lang={browser}
+                      dir={browser === "ar" ? "rtl" : "ltr"}
+                      onClick={() => void send(example)}
                       className="group flex min-h-14 w-full items-center justify-between gap-4 py-3 text-start transition-colors hover:text-moss"
                     >
-                      {example.text}
+                      {example}
                       <ArrowRight
                         aria-hidden
                         strokeWidth={1.5}
@@ -169,10 +176,10 @@ export function Chat({ examples }: { examples: Example[] }) {
               <textarea
                 ref={input}
                 rows={1}
-                dir="auto"
+                dir={draft ? "auto" : text.dir}
                 value={draft}
                 maxLength={MAX_LENGTH}
-                placeholder="Ask in English, French or Arabic"
+                placeholder={say.placeholder}
                 onChange={(e) => setDraft(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) submit(e);
@@ -184,14 +191,13 @@ export function Chat({ examples }: { examples: Example[] }) {
               type="submit"
               disabled={busy || !draft.trim()}
               aria-label="Send"
-              className="grid size-12 shrink-0 place-items-center rounded-sm bg-forest text-ivory transition-colors hover:bg-leaf disabled:bg-moss"
+              className="grid size-12 shrink-0 place-items-center rounded-sm bg-forest text-ivory transition-colors hover:bg-leaf disabled:border disabled:border-line disabled:bg-sand disabled:text-soft"
             >
               <ArrowUp aria-hidden strokeWidth={1.75} className="size-5" />
             </button>
           </div>
-          <p className="mt-2 text-xs text-soft">
-            Cosmetic advice only, from the LEAFY guide. Your messages are not stored in our
-            database.
+          <p {...text} className="mt-2 text-xs text-soft">
+            {say.disclaimer}
           </p>
         </form>
       </div>
@@ -199,13 +205,13 @@ export function Chat({ examples }: { examples: Example[] }) {
         aria-label="How the answer is checked"
         className="hidden lg:sticky lg:top-28 lg:block lg:self-start"
       >
-        <h2 className="text-lg">
-          {last ? "How this answer is checked" : "How every answer is checked"}
+        <h2 {...text} className="text-lg">
+          {last ? say.checked : say.everyAnswer}
         </h2>
-        <p className="mt-2 mb-5 text-sm text-soft">
-          A language model may write the text. Our rules decide what you see.
+        <p {...text} className="mt-2 mb-5 text-sm text-soft">
+          {say.rules}
         </p>
-        <CheckSteps lang={last?.lang ?? "en"} steps={last?.steps ?? []} busy={busy} />
+        <CheckSteps lang={lang} steps={last?.steps ?? []} busy={busy} />
       </section>
     </div>
   );
