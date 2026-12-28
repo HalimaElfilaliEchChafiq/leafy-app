@@ -45,7 +45,7 @@ export function Header({ demo }: { demo: boolean }) {
         </p>
       )}
       <div className="shell flex h-16 items-center justify-between">
-        <Link href="/" className="font-display text-xl tracking-[0.2em] text-gold">
+        <Link href="/" translate="no" className="font-display text-xl tracking-[0.2em] text-gold">
           LEAFY
         </Link>
         <nav aria-label="Main" className="hidden items-center gap-9 text-sm md:flex">

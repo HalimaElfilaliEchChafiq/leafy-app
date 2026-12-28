@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import type { Language } from "@/core/catalog";
 import { saveSectionAction, type FormState } from "@/server/admin-actions";
 import { GuideText } from "../guide-text";
@@ -13,6 +13,13 @@ export function SectionForm({ id, lang, body, href }: Props) {
   // Controlled, so that saving keeps the text and the place where the owner was typing.
   const [text, setText] = useState(body);
   const [state, action, pending] = useActionState<FormState, FormData>(saveSectionAction, {});
+  const unsaved = text !== body;
+  useEffect(() => {
+    if (!unsaved) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [unsaved]);
   return (
     <form action={action} className="mt-6 grid gap-x-12 gap-y-6 xl:grid-cols-2">
       <input type="hidden" name="id" value={id} />
@@ -37,7 +44,7 @@ export function SectionForm({ id, lang, body, href }: Props) {
         </p>
         <div className="mt-4 flex flex-wrap items-center gap-4">
           <Button type="submit" disabled={pending}>
-            {pending ? "Saving and indexing" : "Save the text"}
+            {pending ? "Saving and indexing…" : "Save the text"}
           </Button>
           <Link href={href} className="text-sm underline underline-offset-4">
             View the page

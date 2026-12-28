@@ -186,7 +186,7 @@ export function CheckoutForm({ live }: { live: boolean }) {
           className="mt-6 w-full"
           disabled={pending || !quote || quote.problems.length > 0}
         >
-          {pending ? "Preparing your order" : "Place the order"}
+          {pending ? "Preparing your order…" : "Place the order"}
         </Button>
         <p role="alert" className="mt-3 text-sm text-danger">
           {state.message}

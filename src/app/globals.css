@@ -162,6 +162,11 @@
   summary {
     cursor: pointer;
   }
+  a,
+  button,
+  summary {
+    touch-action: manipulation;
+  }
   ::selection {
     background: var(--color-gold);
     color: var(--color-forest);
