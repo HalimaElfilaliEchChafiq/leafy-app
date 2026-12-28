@@ -952,6 +952,7 @@ Pour chaque huile, on indique :
 ### Précautions
 
 - Généralement bien tolérée.
+- Test local conseillé pour peaux sensibles.
 
 ## Beurre / huile de karité (shia) {#shea-butter}
 
@@ -1131,6 +1132,7 @@ Pour chaque huile, on indique :
 - Huile essentielle très puissante : toujours fortement diluée.
 - Déconseillée chez la femme enceinte, allaitante, chez les enfants.
 - Peut être irritante pour les peaux sensibles.
+- Ne pas appliquer sur de grandes zones ni sur le contour des yeux.
 
 ## Huile de rose (rose traditionnelle) {#rose}
 

@@ -161,6 +161,7 @@ For each oil we list:
 
 - External cosmetic use only.
 - Preferably used diluted, not pure on the face.
+- Do not ingest.
 
 ## Sesame oil {#sesame}
 
@@ -306,6 +307,8 @@ For each oil we list:
 - Do not use pure on large areas.
 - Prefer to avoid during pregnancy and breastfeeding.
 - External use only.
+- Do not ingest.
+- Always dilute and patch test on a small area.
 
 ## Argan oil {#argan}
 
@@ -551,6 +554,7 @@ For each oil we list:
 - Very concentrated essential oil; never pure on large areas.
 - Not for pregnant or breastfeeding women, or young children.
 - External use only, avoid eye area.
+- Do not ingest.
 
 ## Peppermint oil {#peppermint}
 
@@ -586,6 +590,7 @@ For each oil we list:
 - Strong essential oil: use very small amounts.
 - Not for pregnant or breastfeeding women, or children.
 - Avoid eyes and mucous membranes.
+- Do not ingest.
 
 ## Sage oil {#sage}
 
@@ -621,6 +626,7 @@ For each oil we list:
 - Some sage species are very strong; always dilute.
 - Not recommended during pregnancy or breastfeeding.
 - External use only.
+- Do not ingest.
 
 ## Sunflower oil {#sunflower}
 
@@ -728,6 +734,8 @@ For each oil we list:
 - Essential oil must be well diluted.
 - Not for pregnant or breastfeeding women, or certain medical conditions.
 - External use only.
+- Do not ingest.
+- Not for some people with sensitive skin.
 
 ## Chamomile oil {#chamomile}
 
@@ -800,6 +808,7 @@ For each oil we list:
 - Must be diluted.
 - Not for pregnant/breastfeeding women.
 - External use only.
+- Do not ingest.
 
 ## Algae (seaweed) oil {#algae}
 
@@ -904,6 +913,7 @@ For each oil we list:
 ### Precautions
 
 - Generally well tolerated.
+- Patch test for sensitive skin.
 
 ## Shea butter / oil {#shea-butter}
 
@@ -1009,6 +1019,7 @@ For each oil we list:
 - Can irritate sensitive skin.
 - Not for pregnant/breastfeeding women or children.
 - External use only, away from eyes and mucosa.
+- Do not ingest.
 
 ## Souchet (tiger nut) oil {#tiger-nut}
 
@@ -1077,6 +1088,7 @@ For each oil we list:
 - Very powerful essential oil; must be highly diluted.
 - Not for pregnant/breastfeeding women or children.
 - External use only, avoid large skin areas and eye area.
+- Can irritate sensitive skin.
 
 ## Rose oil {#rose}
 

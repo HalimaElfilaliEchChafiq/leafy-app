@@ -40,10 +40,10 @@ describe("precautions", () => {
     expect(avoided("children", lang)).toEqual(["clove", "peppermint", "tea-tree", "thyme"]);
   });
   it("uses a warning that only one language has", () => {
-    expect(assess({ en: cards["thyme"]!.en! }, ["sensitive-skin"], "en").status).toBe(
-      "no-information",
-    );
-    expect(assess(cards["thyme"]!, ["sensitive-skin"], "en")).toMatchObject({
+    const { en, fr } = cards["thyme"]!;
+    const silent = { ...en!, precautions: en!.precautions.filter((p) => !/sensitive/.test(p)) };
+    expect(assess({ en: silent }, ["sensitive-skin"], "en").status).toBe("no-information");
+    expect(assess({ en: silent, fr: fr! }, ["sensitive-skin"], "en")).toMatchObject({
       status: "avoid",
       precautions: [{ lang: "fr" }],
     });
@@ -175,6 +175,19 @@ describe("guide parser", () => {
   });
   it("has no general precautions without the heading", () =>
     expect(generalPrecautions("- Do not ingest")).toEqual([]));
+});
+
+describe("languages", () => {
+  it.each(LANGUAGES)("quotes every precaution of every oil in %s", (lang) => {
+    const foreign = catalog.products.flatMap((p) =>
+      SITUATIONS.flatMap((s) =>
+        assess(cards[p.id]!, [s], lang)
+          .precautions.filter((line) => line.lang !== lang)
+          .map((line) => `${p.id}, ${s}: ${line.text}`),
+      ),
+    );
+    expect(foreign).toEqual([]);
+  });
 });
 
 describe("quiz", () => {

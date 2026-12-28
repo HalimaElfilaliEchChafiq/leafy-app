@@ -19,11 +19,14 @@ const RULES: Record<Situation, Rule> = {
   "sesame-allergy": { avoid: /sesame|sésame|سمسم/i },
   "daisy-allergy": { avoid: /asteraceae|astéracées|المركبة/i },
   "marine-allergy": { avoid: /marine|marins|بحرية/i },
-  "other-allergy": { caution: /allerg|حساسية/i },
+  "other-allergy": {
+    // "اختبار حساسية" is the patch test, not an allergy.
+    caution: /allerg|irritate very reactive|certaines peaux réactives|(?<!اختبار )حساسية/i,
+  },
   "sensitive-skin": {
     avoid:
-      /irritat(e|ing) |(avoid|do not use|never use|not for|not on).{0,40}(sensitive|irritated|reactive|broken)|(ne pas|déconseill).{0,40}(sensibles?|irritées?|réactives?)|(لا يُستخدم|لا يُستعمل|غير مناسب).{0,40}(الحساسة|المتهيّجة)|éviter.{0,20}sensibles|تجنّب.{0,20}الحساسة|irritante?s?\b|peaux réactives|تهيّجاً|مهيّجاً|شديدة الحساسية/i,
-    caution: /sensiti|reactive|sensible|patch test|test local|حساسية|الحساسة/i,
+      /irritat(e|ing) |(avoid|do not use|never use|not for|not on).{0,40}(sensitive|irritated|reactive|broken)|(\bpas (sur|app|util)|déconseill).{0,70}(sensibles?|irritées?|réactives?)|(لا يُستخدم|لا يُستعمل|غير مناسب).{0,40}(الحساسة|المتهيّجة)|éviter.{0,20}sensibles|تجنّب.{0,20}الحساسة|irritante?s?\b|peaux réactives|تهيّجاً|مهيّجاً|شديدة الحساسية/i,
+    caution: /sensiti|reactive|sensible|\btest(er)?\b|حساسية|الحساسة|اختبار/i,
   },
   eyes: {
     avoid:
@@ -34,7 +37,7 @@ const RULES: Record<Situation, Rule> = {
     avoid:
       /comedogenic|clog|comédogène|كوميدوجيني|انسداد|(too rich|trop lourde).{0,20}(oily|grasses)|لا يناسب البشرة الدهنية/i,
   },
-  undiluted: { avoid: /dilu|\bpure\b|مخفف|تخفيف|نقي/i },
+  undiluted: { avoid: /dilu|strong essential oil|trop concentrée|\bpure\b|مخفف|تخفيف|نقي/i },
   ingestion: { avoid: /ingest|ingér|لا يُشرب/i },
   "hair-growth": { caution: /medical promise|promesse médicale|وعود طبية/i },
   medical: {
@@ -57,7 +60,7 @@ export type Assessment = { status: Status; precautions: Precaution[] };
 export type CardSet = Partial<Record<Language, Card>>;
 
 /** Some cards also warn inside the skin types: "avoid very sensitive skin". */
-const SKIN_WARNING = /avoid|éviter|sauf|تجنّب|ليس/i;
+const SKIN_WARNING = /avoid|éviter|sauf|pas sur|تجنّب|ليس/i;
 function cautionaryLines(card: Card): string[] {
   return [...card.precautions, ...card.skin.filter((line) => SKIN_WARNING.test(line))];
 }
