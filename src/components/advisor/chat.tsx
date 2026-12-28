@@ -170,7 +170,7 @@ export function Chat({ examples, lang: browser }: { examples: string[]; lang: La
           ))}
         </div>
         <form onSubmit={submit} className="sticky bottom-0 border-t border-line bg-ivory pt-4 pb-5">
-          <div className="flex items-end gap-2.5">
+          <div dir={text.dir} className="flex items-end gap-2.5">
             <label className="flex-1">
               <span className="sr-only">Your question, in English, French or Arabic</span>
               <textarea

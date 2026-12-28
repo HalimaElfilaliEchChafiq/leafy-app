@@ -28,7 +28,7 @@ export function GuideList({ sections }: { sections: Section[] }) {
     [sections, lang, query],
   );
   return (
-    <div className="max-w-5xl">
+    <div>
       <div className="mt-6 flex flex-wrap items-center gap-3">
         <input
           type="search"
@@ -52,19 +52,11 @@ export function GuideList({ sections }: { sections: Section[] }) {
           ))}
         </div>
       </div>
-      <div
-        aria-hidden
-        className="mt-4 grid grid-cols-[5rem_1fr_auto] gap-4 border-b border-forest pb-2 text-sm font-bold"
-      >
-        <span>Type</span>
-        <span>Text</span>
-        <span>Edited</span>
-      </div>
-      <ul className="text-sm">
+      <ul className="mt-6 gap-x-12 border-t border-forest text-sm xl:columns-2">
         {shown.map((s) => (
           <li
             key={s.id}
-            className="relative grid min-h-10 grid-cols-[5rem_1fr_auto] items-center gap-4 border-b border-line hover:bg-ivory"
+            className="relative grid min-h-10 break-inside-avoid grid-cols-[5rem_1fr_auto] items-center gap-4 border-b border-line hover:bg-ivory"
           >
             <span className="text-soft">{KIND_NAMES[s.kind]}</span>
             <Link
@@ -75,7 +67,7 @@ export function GuideList({ sections }: { sections: Section[] }) {
             >
               {s.title}
             </Link>
-            <span className="text-soft tabular-nums">{s.edited}</span>
+            <span className="text-soft tabular-nums">{s.edited && `Edited ${s.edited}`}</span>
           </li>
         ))}
       </ul>

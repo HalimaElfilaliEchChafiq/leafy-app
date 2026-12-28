@@ -13,7 +13,10 @@ type Props = {
   close?: boolean;
 };
 
-/** The picture sits on a sand ground that is there before the file arrives. */
+/**
+ * The picture sits on a sand ground that is there before the file arrives. Its sides fade into
+ * that ground, so that no edge shows when the tile is wider than the picture.
+ */
 export function ProductImage({ id, format, alt, sizes, priority, className = "", close }: Props) {
   return (
     <div className={`aspect-square overflow-hidden bg-sand ${className}`}>
@@ -25,7 +28,7 @@ export function ProductImage({ id, format, alt, sizes, priority, className = "",
         sizes={sizes}
         preload={priority}
         fetchPriority={priority ? "high" : "auto"}
-        className={`size-full object-contain ${close ? "origin-[50%_62%] scale-[1.17]" : ""}`}
+        className={`size-full mask-[linear-gradient(90deg,transparent_10%,black_30%,black_70%,transparent_90%)] object-contain ${close ? "origin-[50%_62%] scale-[1.17]" : ""}`}
       />
     </div>
   );

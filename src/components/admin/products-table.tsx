@@ -108,7 +108,7 @@ export function ProductsTable({ products }: { products: StoreProduct[] }) {
   const [query, setQuery] = useState("");
   const shown = useMemo(() => searchProducts(products, query), [products, query]);
   return (
-    <div className="max-w-5xl">
+    <div className="max-w-7xl">
       <label className="mt-6 block">
         <span className="sr-only">Search products</span>
         <input
