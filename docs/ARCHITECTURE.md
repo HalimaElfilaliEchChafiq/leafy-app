@@ -38,13 +38,13 @@ flowchart LR
 
 ## How a question is answered
 
-1. **Rules.** Detect the language, the situations (pregnancy, allergy, child and so on) and the oils that are named. An oil that LEAFY does not sell ends here with "not in our catalogue".
-2. **Search.** Keyword and vector search in the customer's language, merged by reciprocal rank fusion. The card of a named oil always comes first.
-3. **Draft.** The model receives the passages and the product list, and returns JSON that follows a schema: subject, situations, products and a reply. Product ids are limited to the catalogue by the schema.
-4. **Check.** Products outside the catalogue or with a matching precaution are removed. With a situation, the text comes from fixed sentences and quoted precautions. Without one, the draft is used only if it has no medical claim, no unknown number and no unchecked product.
+1. **Reading.** Word lists find the language, the situations (pregnancy, allergy, child and so on) and the oils that are named. A short model call reads the same message for what people say indirectly. The findings are added together, so the model can only make the answer more careful. A pregnancy or an allergy counts for the rest of the conversation. A question that is only about an oil LEAFY does not sell ends here.
+2. **Search.** At the same time, keyword and vector search run in the customer's language and are merged by reciprocal rank fusion. The card of a named oil always comes first.
+3. **Draft.** The model receives the passages and the product list, and returns JSON that follows a schema: subject, products and a reply. Product ids are limited to the catalogue by the schema.
+4. **Check.** Products outside the catalogue or with a matching precaution are removed. With a situation, the text comes from fixed sentences and quoted precautions. Without one, the draft is used only if it has no medical claim, no unknown number and no unchecked product. A price or percentage that only the customer mentioned counts as unknown.
 5. **Answer.** The browser received each step as it happened. The answer is sent only after the check.
 
-Without a model, step 3 is skipped and the answer quotes the best passage. When the model service fails, it is left alone for 30 seconds, and answers quote the guide in the meantime.
+Without a model, the word lists read the message alone, step 3 is skipped and the answer quotes the best passage. When the model service fails, it is left alone for 30 seconds, and answers quote the guide in the meantime.
 
 ## Data
 

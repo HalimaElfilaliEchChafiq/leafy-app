@@ -6,9 +6,10 @@ WORKDIR /app
 
 FROM base AS deps
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+# The time-out covers a whole download, and some packages are large.
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
     pnpm install --frozen-lockfile --store-dir /pnpm/store \
-    --config.fetch-retries=8 --config.fetch-timeout=300000
+    --config.fetch-retries=8 --config.fetch-timeout=1800000
 
 # Also used by the test and dev profiles.
 FROM deps AS source

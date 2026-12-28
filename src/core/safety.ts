@@ -22,7 +22,7 @@ const RULES: Record<Situation, Rule> = {
   "other-allergy": { caution: /allerg|حساسية/i },
   "sensitive-skin": {
     avoid:
-      /irritat(e|ing) |avoid very sensitive|éviter.{0,20}sensibles|تجنّب.{0,20}الحساسة|irritante?s?\b|peaux réactives|تهيّجاً|مهيّجاً|شديدة الحساسية/i,
+      /irritat(e|ing) |(avoid|do not use|never use|not for|not on).{0,40}(sensitive|irritated|reactive|broken)|(ne pas|déconseill).{0,40}(sensibles?|irritées?|réactives?)|(لا يُستخدم|لا يُستعمل|غير مناسب).{0,40}(الحساسة|المتهيّجة)|éviter.{0,20}sensibles|تجنّب.{0,20}الحساسة|irritante?s?\b|peaux réactives|تهيّجاً|مهيّجاً|شديدة الحساسية/i,
     caution: /sensiti|reactive|sensible|patch test|test local|حساسية|الحساسة/i,
   },
   eyes: {

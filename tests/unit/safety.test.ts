@@ -365,6 +365,18 @@ describe("edited cards", () => {
       'Start each precaution with a dash: "Not for children.".',
     ]);
   });
+  it.each<[string, Situation]>([
+    ["Do not use on irritated or very sensitive skin.", "sensitive-skin"],
+    ["Not for children under three.", "children"],
+    ["Avoid during pregnancy.", "pregnancy"],
+    ["Keep away from the eyes.", "eyes"],
+  ])("understands a line that the owner adds: %s", (line, situation) => {
+    const argan = sections.find((s) => s.slug === "argan" && s.lang === "en")!;
+    expect(situationsRuledOut(parseCard(argan))).not.toContain(situation);
+    expect(situationsRuledOut(parseCard({ ...argan, body: `${argan.body}\n- ${line}` }))).toContain(
+      situation,
+    );
+  });
   it("lists the situations that a card rules out", () => {
     expect(situationsRuledOut(parseCard(card))).toEqual(
       expect.arrayContaining(["pregnancy", "breastfeeding", "children"]),
