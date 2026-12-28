@@ -39,6 +39,7 @@ const ALIASES: Record<string, string[]> = {
     "تي تري",
   ],
   peppermint: ["mint", "menthe", "نعناع"],
+  sesame: ["الجنجلان", "جلجلان", "زنجلان", "jeljlan"],
   sage: ["salmiya", "sauge", "المريميه", "مريميه", "سالميه"],
   sunflower: ["دوار الشمس", "عباد الشمس"],
   "pumpkin-seed": ["pumpkin", "courge", "يقطين", "القرع"],
@@ -57,18 +58,8 @@ const ALIASES: Record<string, string[]> = {
 };
 
 /** Too common as ordinary words to count without "oil" next to them. */
-const NEEDS_OIL_WORD = new Set([
-  "sage",
-  "lin",
-  "coco",
-  "neem",
-  "rose",
-  "ورد",
-  "سعد",
-  "sesame",
-  "noyau",
-]);
-const OIL_WORD = /\b(oils?|huiles?|beurre|butter)\b|زيت|زيوت|زبده/;
+const NEEDS_OIL_WORD = new Set(["sage", "lin", "coco", "rose", "ورد", "سعد", "noyau"]);
+const OIL_WORD = /\b(oils?|huiles?|beurre|butter|blends?|melanges?)\b|خليط|زيت|زيوت|زبده/;
 
 type Name = { id: string; words: string[]; bare: boolean; weight: number };
 
@@ -199,6 +190,33 @@ export function findOutsideOils(message: string, knownWords: Set<string>): strin
       !w.startsWith("ل") &&
       ![...knownWords].some((known) => sameWord(w, known)),
   );
+}
+
+/** Words around a plant name, never the name itself. */
+const isGeneralWord = (word: string) =>
+  NOT_A_PLANT.has(word) || FILLER.has(word) || word.length < 3;
+
+/**
+ * Sorts the oil names that the model read in a message. A name that is not in the message
+ * was made up and is ignored.
+ */
+export function sortReadOils(
+  names: string[],
+  message: string,
+  findProducts: (text: string) => string[],
+): { sold: string[]; missing: string[] } {
+  const text = fold(message);
+  const sold: string[] = [];
+  const missing: string[] = [];
+  for (const name of names) {
+    const folded = fold(name);
+    if (!folded || !text.includes(folded)) continue;
+    const ids = findProducts(`${folded} oil`);
+    sold.push(...ids);
+    const plant = folded.split(" ").filter((w) => !OIL_WORD.test(w) && !isGeneralWord(w));
+    if (ids.length === 0 && plant.length > 0) missing.push(plant.join(" "));
+  }
+  return { sold: [...new Set(sold)], missing: [...new Set(missing)] };
 }
 
 const PRICE_QUESTION =

@@ -1,6 +1,6 @@
 import { CONCERNS, type Language } from "@/core/catalog";
 import { detectLanguage } from "@/core/language";
-import { asksPrice, findOutsideOils } from "@/core/mentions";
+import { asksPrice, findOutsideOils, sortReadOils } from "@/core/mentions";
 import {
   assess,
   needsProfessional,
@@ -17,7 +17,7 @@ import {
 } from "@/core/situations";
 import type { Passage, SearchResult } from "../knowledge";
 import { checkPicks, checkText, guideReason, type CatalogueContext, type Removal } from "./check";
-import { MAX_PICKS, type AdvisorModel, type Draft } from "./model";
+import { MAX_PICKS, type AdvisorModel, type Draft, type Reading } from "./model";
 import { joinNames, PHRASES } from "./phrases";
 
 export type Source = { slug: string; lang: Language; heading: string; part: Passage["part"] };
@@ -68,9 +68,17 @@ export type Question = {
   lang?: Language;
 };
 
-/** Situations the model may add. It can only make the answer more careful. */
-const MODEL_MAY_ADD: Situation[] = ["pregnancy", "breastfeeding", "children"];
 const LISTED_OILS = 8;
+
+async function safeReading(deps: AdvisorDeps, question: Question): Promise<Reading | null> {
+  if (!deps.model) return null;
+  try {
+    return await deps.model.read({ question: question.text, history: question.history ?? [] });
+  } catch (error) {
+    console.warn("Model unavailable, reading with the word lists:", (error as Error).message);
+    return null;
+  }
+}
 
 async function safeDraft(
   deps: AdvisorDeps,
@@ -123,6 +131,12 @@ function quotePassage(passage: Passage): string {
     .join("\n");
 }
 
+/** In the fixed order. "Another allergy" adds nothing next to a known one. */
+function withoutRepeats(list: Situation[]): Situation[] {
+  const known = list.some((s) => s.endsWith("-allergy") && s !== "other-allergy");
+  return SITUATIONS.filter((s) => list.includes(s) && !(known && s === "other-allergy"));
+}
+
 export async function answerQuestion(
   deps: AdvisorDeps,
   question: Question,
@@ -145,12 +159,21 @@ export async function answerQuestion(
   const detected = detectSituations([...history, question.text].join(" . "));
   // A pregnancy does not end after a few more questions.
   const lasting = (question.situations ?? []).filter((s) => LASTING_SITUATIONS.includes(s));
-  const fromRules = SITUATIONS.filter((s) => detected.includes(s) || lasting.includes(s));
   let mentioned = context.findProducts(question.text);
-  const missing = findOutsideOils(question.text, context.knownWords);
+  let missing = findOutsideOils(question.text, context.knownWords);
 
   const searching = performance.now();
-  const { passages: found, degraded } = await deps.search(question.text, lang);
+  const [{ passages: found, degraded }, reading] = await Promise.all([
+    deps.search(question.text, lang),
+    safeReading(deps, question).finally(() => mark("reading", searching)),
+  ]);
+  // The model reads what no word list can foresee. It can add caution, never remove it.
+  const situations = withoutRepeats([...detected, ...lasting, ...(reading?.situations ?? [])]);
+  if (reading) {
+    const read = sortReadOils(reading.oils, question.text, context.findProducts);
+    mentioned = [...new Set([...mentioned, ...read.sold])];
+    if (missing.length === 0) missing = read.missing;
+  }
   // An oil named by the customer always brings its own card, with its precautions.
   const own = found.filter((p) => mentioned.includes(p.slug));
   const passages = [...own, ...found.filter((p) => !own.includes(p))];
@@ -166,7 +189,7 @@ export async function answerQuestion(
     precautions: [],
     products: [],
     removed: [] as Removal[],
-    degraded,
+    degraded: degraded || (deps.model !== null && reading === null),
     timings,
   };
   const finish = (
@@ -174,16 +197,16 @@ export async function answerQuestion(
   ): Answer => {
     mark("total", started);
     onStep({ id: "answer" });
-    return { ...base, situations: fromRules, professional: null, ...answer };
+    return { ...base, situations, professional: null, ...answer };
   };
 
   if (missing.length > 0 && mentioned.length === 0) {
-    onStep({ id: "precaution", situations: fromRules, lines: [] });
+    onStep({ id: "precaution", situations, lines: [] });
     onStep({ id: "catalogue", kept: [], removed: [], missing });
     return finish({
       kind: "not-in-catalogue",
       text: say.notInCatalogue(joinNames(missing, lang)),
-      professional: needsProfessional(fromRules) ? say.professional : null,
+      professional: needsProfessional(situations) ? say.professional : null,
       writtenBy: "rules",
     });
   }
@@ -195,29 +218,16 @@ export async function answerQuestion(
         productId: id,
       })),
     );
-  if (fromRules.length > 0) {
-    onStep({
-      id: "precaution",
-      situations: fromRules,
-      lines: linesFor(mentioned, fromRules).map((p) => p.text),
-    });
-  }
+  onStep({
+    id: "precaution",
+    situations,
+    lines: linesFor(mentioned, situations).map((p) => p.text),
+  });
 
   const drafting = performance.now();
   const draft = await safeDraft(deps, question, lang, passages);
   mark("model", drafting);
   base.degraded ||= deps.model !== null && draft === null;
-
-  const situations = SITUATIONS.filter(
-    (s) => fromRules.includes(s) || (MODEL_MAY_ADD.includes(s) && draft?.situations.includes(s)),
-  );
-  if (fromRules.length === 0) {
-    onStep({
-      id: "precaution",
-      situations,
-      lines: linesFor(mentioned, situations).map((p) => p.text),
-    });
-  }
 
   const unrelated = draft?.subject === "unrelated" && draft.products.length === 0;
   if (unrelated && situations.length === 0 && mentioned.length === 0) {

@@ -6,21 +6,21 @@ import { formatMad, productPrice } from "@/core/pricing";
 import { generalPrecautions, type CardSet } from "@/core/safety";
 import { fold } from "@/core/text";
 import { parseCard } from "@/core/kb";
-import { buildPrompt, type AdvisorModel, type Draft } from "@/server/advisor/model";
+import { buildPrompt, type AdvisorModel, type Draft, type Reading } from "@/server/advisor/model";
 import { answerQuestion, type AdvisorDeps, type Step } from "@/server/advisor/pipeline";
 import { catalog, LANGUAGES, sections as original } from "../helpers";
 
 const draft = (change: Partial<Draft>): Draft => ({
   subject: "oils",
-  situations: [],
   answered: true,
   products: [],
   reply: "",
   ...change,
 });
-const model = (change: Partial<Draft>): AdvisorModel => ({
+const model = (change: Partial<Draft>, reading: Partial<Reading> = {}): AdvisorModel => ({
   name: "fake",
   warmUp: () => Promise.resolve(),
+  read: () => Promise.resolve({ situations: [], oils: [], ...reading }),
   draft: () => Promise.resolve(draft(change)),
 });
 
@@ -166,16 +166,29 @@ describe("safety check", () => {
   });
   it("lets the model add caution, never remove it", async () => {
     const added = await answerQuestion(
-      setup(model({ situations: ["children"], products: [{ id: "thyme", reason: "x" }] })),
+      setup(model({ products: [{ id: "thyme", reason: "x" }] }, { situations: ["children"] })),
       { text: "An oil for the little prince" },
     );
     expect(added.products).toEqual([]);
-    const kept = await answerQuestion(
-      setup(model({ situations: [], products: [{ id: "thyme", reason: "x" }] })),
-      { text: "I'm pregnant, an oil for spots?" },
-    );
+    const kept = await answerQuestion(setup(model({ products: [{ id: "thyme", reason: "x" }] })), {
+      text: "I'm pregnant, an oil for spots?",
+    });
     expect(kept.products).toEqual([]);
     expect(kept.text).toContain("advises against");
+  });
+  it("believes the model about any situation, and names oils it alone recognised", async () => {
+    const answer = await answerQuestion(
+      setup(
+        model(
+          { products: [{ id: "chamomile", reason: "soft" }] },
+          { situations: ["daisy-allergy"], oils: ["zamzam", "invented"] },
+        ),
+      ),
+      { text: "Arnika is a no for me. Chamomile, or zamzam?" },
+    );
+    expect(answer.products).toEqual([]);
+    expect(answer.text).toContain("zamzam");
+    expect(answer.text).not.toContain("invented");
   });
   it("marks the remaining oils as having no information", async () => {
     const answer = await answerQuestion(
@@ -353,6 +366,7 @@ describe("without a model", () => {
     const broken: AdvisorModel = {
       name: "down",
       warmUp: () => Promise.resolve(),
+      read: () => Promise.reject(new Error("offline")),
       draft: () => Promise.reject(new Error("offline")),
     };
     const question = { text: "Which oil softens a beard?" };
@@ -361,7 +375,7 @@ describe("without a model", () => {
       degraded: true,
     });
     expect((await answerQuestion(setup(null), question)).degraded).toBe(false);
-    expect(warn).toHaveBeenCalledOnce();
+    expect(warn).toHaveBeenCalledTimes(2);
   });
 });
 

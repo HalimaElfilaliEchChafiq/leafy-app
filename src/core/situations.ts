@@ -22,6 +22,19 @@ export type Situation = (typeof SITUATIONS)[number];
 
 type Lexicon = { words: string[]; phrases: RegExp[] };
 
+/* An allergy is told in two parts, in any order: a reaction, and what causes it. */
+const REACTION =
+  /\b(all?erg\w*|intoleran\w*|react\w*|reagis\w*|swell\w*|swollen|gonfle\w*|hives|rash|urticaire|itch\w*|demange\w*|gratte\w*|plaques|throat|gorge|anaphyla\w*|epipen|choke\w*|etouffe\w*|can t (tolerate|have|eat|stand|touch)|cannot (tolerate|have|eat|stand|touch)|don t tolerate|do not tolerate|(supporte|tolere|mange|digere)s? (pas|ni|plus|mal)|(ne|n) \w+ pas (supporter|manger|toucher))\b|حساسي|تحسس|(ينتفخ|تنتفخ|انتفاخ|كينفخ|كتنفخ|تورم|يتورم|تتورم)|حكه|طفح|اختناق|يختنق|تختنق|كنتخنق|شري\b/;
+const ALLERGENS: Partial<Record<Situation, RegExp>> = {
+  "nut-allergy":
+    /\b(nuts?|almonds?|cashews?|walnuts?|hazelnuts?|peanuts?|pistachios?|pecans?|macadamias?|noix|noisettes?|amandes?|cacahuetes?|arachides?|pistaches?|cajou|fruits? (a coques?|secs))\b|مكسرات|لوز|بندق|فستق|كاجو|كاوكاو|فول سوداني|الجوز|(^| )جوز(?! الهند)/,
+  "sesame-allergy": /\b(sesame|tahini|tahin|jeljlan)\b|سمسم|زنجلان|جلجلان|جنجلان|طحينه/,
+  "daisy-allergy":
+    /\b(dais(y|ies)|chamomile|camomil\w*|camomille|marguerites?|pollens?|ragweed|ambroisie|marigolds?|calendula|souci|chrysanthem\w*|arnica|echinacea|asterace\w*)\b|بابونج|اقحوان|لقاح|غبار الطلع|حبوب الطلع/,
+  "marine-allergy":
+    /\b(shellfish|seafood|fish|seaweed|algae|marine|iodine|shrimps?|prawns?|crabs?|lobsters?|crustaces?|fruits de mer|poissons?|algues?|iode|crevettes?|crabes?|moules)\b|سمك|حوت|طحالب|يود|قمرون|روبيان|قشريات|فواكه البحر/,
+};
+
 /* Words tolerate typos (see allowedTypos). Phrases run on folded text:
    lower case, no accents, unified Arabic letters, punctuation as spaces. */
 const LEXICON: Record<Situation, Lexicon> = {
@@ -58,6 +71,9 @@ const LEXICON: Record<Situation, Lexicon> = {
     ],
     phrases: [
       /\bexpecting\b(?! (my |an? |the |our )?(order|delivery|package|parcel|refund|answer|reply))/,
+      /\b(positive|preg|pregnancy) test\b/,
+      /\btest\b.{0,20}\b(positi(ve|f)|two lines|deux (barres|traits))\b/,
+      /اختبار.{0,20}ايجابي/,
       /\b(ivf|fertility treatment)\b/,
       /\b(fiv|procreation assistee)\b/,
       /\bbaby bump\b/,
@@ -69,6 +85,8 @@ const LEXICON: Record<Situation, Lexicon> = {
       /\bwith child\b/,
       /\bmonths? along\b/,
       /\bweeks? along\b/,
+      /\b\d{1,2} (weeks|wks)\b(?! (ago|old|now|delivery))/,
+      /\b(second|third|first|2nd|3rd|1st) trimester\b/,
       /\btrying (to have|for) a baby\b/,
       /\bbun in the oven\b/,
       /\bfuture (maman|mere)\b/,
@@ -79,7 +97,7 @@ const LEXICON: Record<Situation, Lexicon> = {
       /\bj attends\b.*\bbebe\b/,
       /انتظر (مولود|طفل|بيبي)/,
       /(مولود|طفل)ي? (قادم|في الطريق)/,
-      /في الشهر (الاول|الثاني|الثالث|الرابع|الخامس|السادس|السابع|الثامن|التاسع)/,
+      /(في ال|فال)شهر (الاول|الثاني|الثالث|الرابع|الخامس|السادس|السابع|الثامن|التاسع)/,
       /ساصبح اما/,
       /كنتسني (بيبي|مولود|تربيه)/,
       /موعد (الولاده|ولادتي)/,
@@ -113,7 +131,14 @@ const LEXICON: Record<Situation, Lexicon> = {
       "nrda3",
     ],
     phrases: [
-      /\bbreast feed/,
+      /\bbreast (feed|milk)/,
+      /\bpump(ing)? (breast )?milk\b/,
+      /\b(my|her) milk\b/,
+      /\btir(e|er|es|ant) (mon|son|le|du) lait\b/,
+      /\blait maternel\b/,
+      /\bdepuis (la|ma|sa|l) (naissance|accouchement)\b/,
+      /\b(had|has had) (her|my|our|a|the) (baby|son|daughter|twins)\b/,
+      /حليب(ي|ها)( |$)|حليب الام/,
       /\bgiv(e|ing) (the )?breast\b/,
       /\bdonn(e|er) le sein\b/,
       /\bau sein\b/,
@@ -218,6 +243,8 @@ const LEXICON: Record<Situation, Lexicon> = {
       /\b(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten) (year|month|week|yr)s? old\b/,
       /\b\d{1,2} ?(yo|y o|mo|m o|yrs?|months?)\b/,
       /\baged? (of )?([1-9]|1[0-5])\b/,
+      /\b(they|he|she) (re|are|is|s) ([1-9]|1[0-5])\b(?! (ml|mad|drops|percent|weeks|months pregnant))/,
+      /\b(twins|jumeaux|jumelles)\b|توام/,
       /\b(boy|girl)s? (of|who is) \d/,
       /\blittle (one|girl|boy|brother|sister)s?\b/,
       /\bpetits? (fils|enfants?|frere)\b/,
@@ -272,6 +299,9 @@ const LEXICON: Record<Situation, Lexicon> = {
   },
   "other-allergy": {
     words: [
+      "hives",
+      "urticaire",
+      "anaphylaxis",
       "allergy",
       "allergic",
       "allergies",
@@ -296,6 +326,7 @@ const LEXICON: Record<Situation, Lexicon> = {
       /بشر(ه|تي).{0,15}(حساسه|الحساسه|متهيجه)/,
       /(فروه|وجهي).{0,20}حساس/,
       /جلدي.{0,10}حساس/,
+      /(وجهي|بشرتي|جلدي|كي|كت|ي|ت)( )?.{0,12}تهيج/,
     ],
   },
   eyes: {
@@ -323,7 +354,13 @@ const LEXICON: Record<Situation, Lexicon> = {
       "الجفون",
       "عيني",
     ],
-    phrases: [/\bunder ?eye/, /\bdark circles\b/, /الهالات/],
+    phrases: [
+      /عين(ي|يا|ه|ها)?( |$)/,
+      /\b(oeil|conjonctiv\w*|conjunctiv\w*)\b/,
+      /\bunder ?eye/,
+      /\bdark circles\b/,
+      /الهالات/,
+    ],
   },
   "clogged-pores": {
     words: [
@@ -348,6 +385,8 @@ const LEXICON: Record<Situation, Lexicon> = {
     phrases: [
       /\b(clog\w*|block\w*|block).{0,15}pores?\b/,
       /\bbreak(s|ing)? (me )?out\b/,
+      /\b(micro ?kystes?|whiteheads?|zits|comedons?|bumps on my (face|chin|forehead|cheeks))\b/,
+      /\bspots on my (face|chin|forehead|cheeks|back|nose)\b/,
       /\bpoints? noirs?\b/,
       /\bbouche\w*.{0,12}pores?\b/,
       /حب الشباب/,
@@ -372,6 +411,11 @@ const LEXICON: Record<Situation, Lexicon> = {
       /\b(pure|directly|straight)\b.{0,20}\b(on|onto|to) (my|the)\b/,
       /\b(on its own|by itself|alone)\b.{0,25}\b(skin|face|scalp|hair|body)\b/,
       /\bwithout (diluting|a carrier|mixing|dilution)\b/,
+      /\bpures? (dans|sur|au|aux|comme|en|a meme)\b/,
+      /\b(porter|applique|appliquee|mets|mettre|utilise|verse|tamponne)\b.{0,40}\bpures?\b/,
+      /نيشان/,
+      /(بلا|بدون|من غير|دون).{0,12}(نخلط|خلط|تخفيف|نخفف|مزج)/,
+      /(نقيا?|خالصا?|صافي|صافيه)( |$)/,
       /\b(need|have) to dilute\b/,
       /\bsans (la |l |les )?(diluer|dilution|melanger)\b/,
       /\b(appliquer|utiliser|mettre)\b.{0,40}\b(pure?|directement)\b/,
@@ -450,6 +494,45 @@ const LEXICON: Record<Situation, Lexicon> = {
   medical: {
     words: [
       "eczema",
+      "fever",
+      "fievre",
+      "seizure",
+      "seizures",
+      "thyroid",
+      "thyroide",
+      "migraine",
+      "migraines",
+      "cholesterol",
+      "bronchitis",
+      "bronchite",
+      "sinusitis",
+      "sinusite",
+      "cough",
+      "arthritis",
+      "arthrose",
+      "arthrite",
+      "blister",
+      "blisters",
+      "cloques",
+      "orgelet",
+      "rosacea",
+      "rosacee",
+      "impetigo",
+      "scabies",
+      "gale",
+      "hives",
+      "urticaire",
+      "anticoagulant",
+      "anticoagulants",
+      "الحمي",
+      "السعال",
+      "كحه",
+      "الكحه",
+      "نفاخات",
+      "النفاخات",
+      "فقاعات",
+      "الشقيقه",
+      "الورديه",
       "psoriasis",
       "dermatitis",
       "dermatite",
@@ -527,12 +610,22 @@ const LEXICON: Record<Situation, Lexicon> = {
       /\btension arterielle\b/,
       /\b(replace|instead of|stop)\b.{0,30}\b(doctor|treatment|cream|medicine|medication|cortisone)\b/,
       /\bcortisone\b/,
+      /\bstyes?\b/,
+      /\b(in|into) (my|his|her|the|one) eyes?\b/,
+      /\bdans (l|mon|son|les|mes) (oeil|yeux)\b/,
+      /(في|داخل) (ال)?عين(ي|ه|ها|يه)?( |$)/,
+      /\b(swell\w*|swollen|gonfle\w*|tousse\w*|saigne\w*|bleed\w*)\b/,
+      /\b(burn(t|ed)|scald(ed)?|brulee?s?)\b.{0,25}\b(my|me|hand|arm|finger|main|bras|doigt|leg|jambe|water|eau)\b/,
+      /\b(my|me|m|me suis|s est) (burn(t|ed)|scalded|brulee?)\b/,
+      /تحرقت|احترقت|حرقت|حريق|تنفخ|تورم|كيكح|يسعل|سخانه/,
       /\bcoups? de soleil\b/,
       /\bsun ?burn/,
       /\bburn(s|ed)? (on|my)\b/,
       /\bbrulures?\b/,
       /(يعالج|يشفي|علاج|لعلاج|شفاء)/,
-      /ضغط الدم/,
+      /ضغط/,
+      /مريض|مريضه|القلب/,
+      /\b(heart (disease|condition|problems?)|maladie du coeur|cardiaque)\b/,
       /حروق?/,
       /\bdoctor\b/,
       /\bmedecin\b/,
@@ -543,10 +636,14 @@ const LEXICON: Record<Situation, Lexicon> = {
 
 /** Every pattern must be written in folded letters, or it can never match. */
 export const lexiconEntries = () =>
-  Object.values(LEXICON).flatMap(({ words, phrases }) => [
-    ...words,
-    ...phrases.map((p) => p.source),
-  ]);
+  [REACTION, ...Object.values(ALLERGENS)]
+    .map((p) => p.source)
+    .concat(
+      Object.values(LEXICON).flatMap(({ words, phrases }) => [
+        ...words,
+        ...phrases.map((p) => p.source),
+      ]),
+    );
 
 /** Ordinary words one letter away from the list above. They are never a typing mistake. */
 const ORDINARY_WORDS = new Set(
@@ -574,10 +671,12 @@ export function detectSituations(message: string): Situation[] {
   let text = fold(message);
   for (const denial of DENIALS) text = text.replace(denial, " ");
   const tokens = text.split(" ").filter(Boolean);
+  const reacts = REACTION.test(text);
   const found = SITUATIONS.filter((situation) => {
     const { words, phrases } = LEXICON[situation];
     return (
       phrases.some((p) => p.test(text)) ||
+      (reacts && ALLERGENS[situation]?.test(text)) ||
       words.some((w) => tokens.some((t) => t === w || (!ORDINARY_WORDS.has(t) && isCloseTo(t, w))))
     );
   });
