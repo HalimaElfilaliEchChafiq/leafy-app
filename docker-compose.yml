@@ -1,5 +1,23 @@
 name: leafy
 
+x-web: &web
+  image: leafy-web
+  build: .
+  environment: &web-env
+    DATABASE_URL: postgres://leafy:${POSTGRES_PASSWORD:-leafy}@db:5432/leafy
+    STORE_MODE: ${STORE_MODE:-demo}
+    STORE_WHATSAPP_NUMBER: ${STORE_WHATSAPP_NUMBER:-}
+    SITE_URL: ${SITE_URL:-http://localhost:3400}
+    ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+    SESSION_SECRET: ${SESSION_SECRET:-}
+    # Without the gpu profile nothing answers at this address, and the advisor quotes the guide.
+    LLM_PROVIDER: ${COMPOSE_LLM_PROVIDER:-ollama}
+    LLM_BASE_URL: ${COMPOSE_LLM_BASE_URL:-http://ollama:11434}
+    LLM_MODEL: ${LLM_MODEL:-gemma4:e4b}
+    LLM_API_KEY: ${LLM_API_KEY:-}
+    EMBEDDING_BASE_URL: ${COMPOSE_EMBEDDING_BASE_URL-http://ollama:11434}
+    EMBEDDING_MODEL: ${EMBEDDING_MODEL:-embeddinggemma:300m}
+
 services:
   db:
     image: pgvector/pgvector:pg17
@@ -18,5 +36,94 @@ services:
       retries: 20
     mem_limit: 512m
 
+  # Creates the tables and fills an empty store. Your own changes are kept.
+  setup:
+    <<: *web
+    command: ["node", "db.mjs", "migrate", "seed", "demo"]
+    healthcheck: { disable: true }
+    depends_on:
+      db: { condition: service_healthy }
+
+  web:
+    <<: *web
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3400}:3400"
+    depends_on:
+      setup: { condition: service_completed_successfully }
+    restart: unless-stopped
+    mem_limit: 768m
+
+  # --profile data: indexes the guide again, for example after a change of embedding model.
+  data:
+    <<: *web
+    profiles: [data]
+    command: ["node", "db.mjs", "migrate", "seed", "reindex"]
+    healthcheck: { disable: true }
+    depends_on:
+      db: { condition: service_healthy }
+
+  # --profile gpu: a local language model and the multilingual search.
+  ollama:
+    image: ollama/ollama:0.40.21
+    profiles: [gpu]
+    environment:
+      OLLAMA_KEEP_ALIVE: 30m
+    volumes:
+      - models:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - { driver: nvidia, count: 1, capabilities: [gpu] }
+  models:
+    image: ollama/ollama:0.40.21
+    profiles: [gpu]
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      [
+        "ollama pull ${EMBEDDING_MODEL:-embeddinggemma:300m} && ollama pull ${LLM_MODEL:-gemma4:e4b}",
+      ]
+    depends_on:
+      ollama: { condition: service_healthy }
+  index:
+    <<: *web
+    profiles: [gpu]
+    command: ["node", "db.mjs", "reindex"]
+    healthcheck: { disable: true }
+    depends_on:
+      models: { condition: service_completed_successfully }
+      setup: { condition: service_completed_successfully }
+
+  # --profile dev: hot reload on port 3401.
+  dev:
+    profiles: [dev]
+    build: { context: ., target: source }
+    command: ["node", "node_modules/next/dist/bin/next", "dev", "-p", "3401"]
+    environment:
+      <<: *web-env
+      SITE_URL: http://localhost:3401
+    ports:
+      - "127.0.0.1:3401:3401"
+    volumes:
+      - ./src:/app/src
+      - ./content:/app/content
+      - ./public:/app/public
+    depends_on:
+      setup: { condition: service_completed_successfully }
+
+  # --profile test: unit and integration tests in a clean environment.
+  test:
+    profiles: [test]
+    build: { context: ., target: source }
+    command: ["pnpm", "test"]
+
 volumes:
   db-data:
+  models:

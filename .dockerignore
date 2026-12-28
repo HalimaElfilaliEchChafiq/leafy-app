@@ -1,0 +1,17 @@
+.git
+.github
+.mission
+.claude
+.next
+.env
+.env.*
+!.env.example
+node_modules
+dist
+coverage
+storybook-static
+**/*.log
+CLAUDE.md
+AGENTS.md
+skills-lock.json
+docs

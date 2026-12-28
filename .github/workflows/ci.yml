@@ -1,0 +1,73 @@
+name: CI
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with: { fetch-depth: 0 }
+      - uses: pnpm/action-setup@v6.1.1
+      - uses: actions/setup-node@v7.2.0
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - name: Repository guard (language, copy, colours, forbidden files)
+        run: pnpm guard
+      - run: pnpm format:check
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test:coverage
+      - run: pnpm audit --prod --audit-level high
+      - name: Secret scan of the whole history
+        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --no-banner
+      - name: Dockerfile lint
+        run: docker run --rm -i hadolint/hadolint:v2.17.0 < Dockerfile
+      - name: Links in the documentation
+        uses: lycheeverse/lychee-action@v2.9.0
+        with:
+          args: --no-progress --exclude halima-elfilali-portfolio.netlify.app/projects/leafy --exclude localhost --exclude linkedin.com README.md docs
+
+  end-to-end:
+    runs-on: ubuntu-24.04
+    services:
+      db:
+        image: pgvector/pgvector:pg17
+        env: { POSTGRES_USER: leafy, POSTGRES_PASSWORD: leafy, POSTGRES_DB: leafy }
+        ports: ["5455:5432"]
+        options: --health-cmd "pg_isready -U leafy" --health-interval 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: pnpm/action-setup@v6.1.1
+      - uses: actions/setup-node@v7.2.0
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm build
+      - run: pnpm test:e2e
+      - name: Lighthouse, mobile
+        run: pnpm lighthouse
+
+  docker-smoke:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - run: cp .env.example .env
+      - run: docker compose up --build --wait --wait-timeout 300
+      - name: The store, the catalogue and the advisor answer
+        run: |
+          curl -fsS http://localhost:3400/api/health
+          curl -fsS http://localhost:3400/oils/argan | grep -q "Argan oil"
+          curl -fsS http://localhost:3400/api/advisor -H 'content-type: application/json' \
+            -d '{"text":"I am pregnant, can I use tea tree oil?"}' | grep -q '"kind":"warning"'
+      - name: Vulnerabilities in the image
+        run: docker run --rm -v /var/run/docker.sock:/var/run/docker.sock ghcr.io/aquasecurity/trivy:0.77.0 image --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed leafy-web
+      - if: failure()
+        run: docker compose logs
