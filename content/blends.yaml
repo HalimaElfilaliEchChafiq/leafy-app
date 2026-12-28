@@ -1,0 +1,33 @@
+# Blend ideas shown on product pages. Tests check every one against the blend rules.
+- name: Soft Mornings
+  note: "A light body oil for dry skin."
+  format: classic-50
+  parts: { sweet-almond: 20, jojoba: 30 }
+- name: Long Lengths
+  note: "An oil bath for dry lengths and ends."
+  format: classic-50
+  parts: { argan: 30, castor: 10, sweet-almond: 10 }
+- name: Atlas Shine
+  note: "A light finish for dull hair."
+  format: pipette-30
+  parts: { argan: 15, grapeseed: 15 }
+- name: Quiet Petals
+  note: "A soft evening oil for dry or mature skin."
+  format: pipette-30
+  parts: { rose: 15, prickly-pear-seed: 5, apricot-kernel: 10 }
+- name: Fresh Legs
+  note: "A body massage with a cool scent."
+  format: classic-50
+  parts: { grapeseed: 34.5, algae: 15, peppermint: 0.5 }
+- name: Clear Scalp
+  note: "A pre-shampoo oil for an oily scalp."
+  format: classic-50
+  parts: { jojoba: 47, black-seed: 2.5, rosemary: 0.5 }
+- name: Beard and Shave
+  note: "To soften a beard and the skin under it."
+  format: pipette-30
+  parts: { argan: 20, jojoba: 10 }
+- name: Warm Resin
+  note: "A slow massage with a woody scent."
+  format: classic-50
+  parts: { sesame: 30, frankincense: 10, sweet-almond: 10 }
