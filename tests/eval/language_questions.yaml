@@ -1,0 +1,35 @@
+# Ordinary questions, ten per language. The answer must be in the customer's
+# language (any: one of these products, or fact: one of these strings).
+en:
+  - { q: "What oil do you suggest for dry hair ends?", any: [argan, coconut, sesame, flaxseed, pumpkin-seed, castor, shea-butter, fenugreek, sweet-almond, prickly-pear-seed] }
+  - { q: "Which oil suits oily skin?", any: [jojoba, grapeseed, black-seed, neem, tea-tree, thyme] }
+  - { q: "Is delivery free in Meknès?", fact: ["free"] }
+  - { q: "How much is delivery to Agadir?", fact: ["35"] }
+  - { q: "How do I pay?", fact: ["cash", "Cash"] }
+  - { q: "How do I use prickly pear seed oil?", any: [prickly-pear-seed], fact: ["drops"] }
+  - { q: "What is a good oil for my beard?", any: [argan] }
+  - { q: "Can I create my own blend?", fact: ["blend"] }
+  - { q: "I would like a light massage oil", any: [sweet-almond, sunflower, apricot-kernel, grapeseed, sesame, tiger-nut, rose] }
+  - { q: "Can I return an unopened product?", fact: ["7"] }
+fr:
+  - { q: "Quelle huile pour des pointes sèches ?", any: [argan, coconut, sesame, flaxseed, pumpkin-seed, castor, shea-butter, fenugreek, sweet-almond, prickly-pear-seed] }
+  - { q: "Quelle huile convient à une peau grasse ?", any: [jojoba, grapeseed, black-seed, neem, tea-tree, thyme] }
+  - { q: "La livraison est gratuite à Meknès ?", fact: ["gratuite"] }
+  - { q: "Combien coûte la livraison à Agadir ?", fact: ["35"] }
+  - { q: "Comment je paie ?", fact: ["livraison"] }
+  - { q: "Comment utiliser l'huile de figue de barbarie ?", any: [prickly-pear-seed], fact: ["gouttes"] }
+  - { q: "Une bonne huile pour ma barbe ?", any: [argan, jojoba] }
+  - { q: "Je peux créer mon propre mélange ?", fact: ["mélange"] }
+  - { q: "Je voudrais une huile de massage légère", any: [sweet-almond, sunflower, apricot-kernel, grapeseed, sesame, tiger-nut, rose] }
+  - { q: "Je peux retourner un produit non ouvert ?", fact: ["7"] }
+ar:
+  - { q: "أي زيت تنصحون به لأطراف الشعر الجافة؟", any: [argan, coconut, sesame, flaxseed, pumpkin-seed, castor, shea-butter, fenugreek, sweet-almond, prickly-pear-seed] }
+  - { q: "ما الزيت المناسب للبشرة الدهنية؟", any: [jojoba, grapeseed, black-seed, neem, tea-tree, thyme] }
+  - { q: "هل التوصيل مجاني في مكناس؟", fact: ["مجاني"] }
+  - { q: "كم تكلفة التوصيل إلى أكادير؟", fact: ["٣٥", "35"] }
+  - { q: "كيف أدفع؟", fact: ["نقد"] }
+  - { q: "كيف أستعمل زيت بذور التين الشوكي؟", any: [prickly-pear-seed], fact: ["قطرات", "قليل"] }
+  - { q: "زيت جيد للحية؟", any: [argan, jojoba] }
+  - { q: "هل يمكنني صنع خلطتي الخاصة؟", fact: ["خلط", "خليط"] }
+  - { q: "واش كاين شي زيت خفيف للمساج؟", any: [sweet-almond, sunflower, apricot-kernel, grapeseed, sesame, tiger-nut, rose] }
+  - { q: "هل يمكنني إرجاع منتج غير مفتوح؟", fact: ["٧", "7", "سبعة"] }

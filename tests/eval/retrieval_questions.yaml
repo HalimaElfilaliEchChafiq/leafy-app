@@ -1,0 +1,64 @@
+# Which card or section should answer each question. Used to compare retrieval settings.
+en:
+  - { q: "Which oil is best for curly hair?", want: [coconut, shea-butter] }
+  - { q: "something to make my beard softer", want: [argan] }
+  - { q: "oil for brittle nails", want: [castor, sweet-almond] }
+  - { q: "How long does shipping take?", want: [section-3, faq-2] }
+  - { q: "do you deliver to Rabat and what does it cost", want: [section-3, faq-2] }
+  - { q: "Can I return a bottle I did not open?", want: [section-3] }
+  - { q: "my coconut oil went hard, is it spoiled?", want: [coconut] }
+  - { q: "how should I store flaxseed oil", want: [flaxseed] }
+  - { q: "face oil for wrinkles", want: [prickly-pear-seed, frankincense, argan, rose, flaxseed] }
+  - { q: "what does nigella do for skin", want: [black-seed] }
+  - { q: "light oil that does not leave my skin greasy", want: [grapeseed, jojoba, sunflower] }
+  - { q: "after waxing my legs", want: [tiger-nut] }
+  - { q: "something fresh for tired legs", want: [peppermint] }
+  - { q: "firming oil for thighs", want: [algae] }
+  - { q: "can you mix several oils in one bottle for me", want: [section-2, faq-5] }
+  - { q: "Do you accept bank cards?", want: [section-3] }
+  - { q: "which sizes exist", want: [section-2, faq-6] }
+  - { q: "remove make up with an oil", want: [apricot-kernel] }
+  - { q: "how do I use argan oil on my face", want: [argan] }
+  - { q: "extremely dry heels and elbows", want: [shea-butter] }
+fr:
+  - { q: "Quelle huile pour cheveux bouclés ?", want: [coconut, shea-butter] }
+  - { q: "adoucir ma barbe", want: [argan, jojoba] }
+  - { q: "ongles cassants", want: [castor, sweet-almond] }
+  - { q: "En combien de temps je reçois mon colis ?", want: [section-3, faq-2] }
+  - { q: "vous livrez à Casablanca, c'est combien", want: [section-3, faq-2] }
+  - { q: "Je peux renvoyer un flacon fermé ?", want: [section-3] }
+  - { q: "mon huile de coco est devenue dure", want: [coconut] }
+  - { q: "conserver l'huile de lin", want: [flaxseed] }
+  - { q: "soin visage anti-âge peau mature", want: [prickly-pear-seed, frankincense, argan, rose, flaxseed] }
+  - { q: "à quoi sert le cumin noir pour la peau", want: [black-seed] }
+  - { q: "une huile légère qui ne graisse pas", want: [grapeseed, jojoba, sunflower] }
+  - { q: "après l'épilation des jambes", want: [tiger-nut] }
+  - { q: "sensation de fraîcheur jambes lourdes", want: [peppermint] }
+  - { q: "raffermir les cuisses", want: [algae] }
+  - { q: "mélanger plusieurs huiles dans un flacon", want: [section-2, faq-5] }
+  - { q: "On peut payer par carte bancaire ?", want: [section-3] }
+  - { q: "quelles contenances existent", want: [section-2, faq-6] }
+  - { q: "me démaquiller avec une huile", want: [apricot-kernel] }
+  - { q: "comment utiliser l'argan sur le visage", want: [argan] }
+  - { q: "talons et coudes très secs", want: [shea-butter] }
+ar:
+  - { q: "أي زيت للشعر المجعد؟", want: [coconut, shea-butter] }
+  - { q: "تنعيم اللحية", want: [argan, jojoba] }
+  - { q: "أظافري تتكسر", want: [castor, sweet-almond] }
+  - { q: "متى تصلني الطلبية؟", want: [section-3, faq-2] }
+  - { q: "هل توصلون إلى الرباط وبكم؟", want: [section-3, faq-2] }
+  - { q: "هل يمكنني إرجاع قنينة لم أفتحها؟", want: [section-3] }
+  - { q: "زيت جوز الهند أصبح صلباً، هل فسد؟", want: [coconut] }
+  - { q: "كيف أحفظ زيت الكتان؟", want: [flaxseed] }
+  - { q: "زيت للوجه ضد التجاعيد والبشرة الناضجة", want: [prickly-pear-seed, frankincense, argan, rose, flaxseed] }
+  - { q: "ما فائدة حبة البركة للبشرة؟", want: [black-seed] }
+  - { q: "زيت خفيف لا يترك أثراً دهنياً", want: [grapeseed, jojoba, sunflower] }
+  - { q: "بعد إزالة الشعر من الساقين", want: [tiger-nut] }
+  - { q: "إحساس بالانتعاش للأرجل المتعبة", want: [peppermint] }
+  - { q: "شد الفخذين", want: [algae] }
+  - { q: "خلط عدة زيوت في قنينة واحدة", want: [section-2, faq-5] }
+  - { q: "هل يمكن الدفع بالبطاقة البنكية؟", want: [section-3] }
+  - { q: "ما هي الأحجام؟", want: [section-2, faq-6] }
+  - { q: "إزالة المكياج بالزيت", want: [apricot-kernel] }
+  - { q: "كيف أستعمل زيت الأركان على الوجه؟", want: [argan] }
+  - { q: "كعب ومرفق جاف جداً", want: [shea-butter] }
