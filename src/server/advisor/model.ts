@@ -1,14 +1,14 @@
 import { z } from "zod";
 import { SITUATIONS, type Situation } from "@/core/situations";
 import type { Language } from "@/core/catalog";
-import { guarded } from "../breaker";
+import { guarded, ServicePaused } from "../breaker";
 import { env } from "../env";
 
 export const MAX_PICKS = 3;
 const MAX_TOKENS = 380;
 const READING_TOKENS = 120;
 const TIMEOUT_MS = 30_000;
-/** Reading a model from disk into GPU memory can take half a minute. */
+/** Reading a model from disk into GPU memory can take more than a minute. */
 const LOAD_TIMEOUT_MS = 180_000;
 const CONTEXT_TOKENS = 6144;
 
@@ -261,9 +261,40 @@ export function configuredModel(): AdvisorModel | null {
     LLM_PROVIDER === "ollama"
       ? ollamaModel(LLM_BASE_URL, LLM_MODEL)
       : openAiModel(LLM_BASE_URL, LLM_MODEL, LLM_API_KEY);
+  return withWakeUp(model);
+}
+
+let waking: Promise<void> | null = null;
+
+/**
+ * A question that gives up also cancels the loading of the model, so a model that needs longer
+ * than one question would never be ready. After a failure it is loaded in the background, and
+ * answers quote the guide in the meantime.
+ */
+export function withWakeUp(model: AdvisorModel): AdvisorModel {
+  const call = async <T>(task: () => Promise<T>): Promise<T> => {
+    if (waking) throw new ServicePaused("The model");
+    try {
+      return await guarded("The model", task);
+    } catch (error) {
+      const outage = !(
+        error instanceof ServicePaused ||
+        error instanceof SyntaxError ||
+        error instanceof z.ZodError
+      );
+      if (outage)
+        waking ??= model
+          .warmUp()
+          .catch(() => undefined)
+          .finally(() => {
+            waking = null;
+          });
+      throw error;
+    }
+  };
   return {
     ...model,
-    read: (request) => guarded("The model", () => model.read(request)),
-    draft: (request) => guarded("The model", () => model.draft(request)),
+    read: (request) => call(() => model.read(request)),
+    draft: (request) => call(() => model.draft(request)),
   };
 }

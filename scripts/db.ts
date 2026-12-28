@@ -4,6 +4,7 @@ import postgres from "postgres";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { db } from "@/db/client";
 import { advisorCache } from "@/db/schema";
+import { configuredModel } from "@/server/advisor/model";
 import { env } from "@/server/env";
 import { reindexAll, resetDemoOrders, seedDemoOrders, seedStore } from "@/server/seed";
 
@@ -19,7 +20,13 @@ const COMMANDS: Record<string, () => Promise<string>> = {
   "demo-reset": async () => `${await resetDemoOrders()} sample orders`,
   reindex: async () => {
     const { chunks, embedded } = await reindexAll();
-    return `${chunks} passages, embeddings ${embedded ? "on" : "off"}`;
+    // Loaded here, so that the first customer does not wait for it.
+    const model = configuredModel();
+    const ready = await model?.warmUp().then(
+      () => `, ${model.name} ready`,
+      () => `, ${model.name} not reachable`,
+    );
+    return `${chunks} passages, embeddings ${embedded ? "on" : "off"}${ready ?? ""}`;
   },
 };
 
