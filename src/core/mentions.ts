@@ -1,0 +1,201 @@
+import type { Product } from "./catalog";
+import { allowedTypos, editDistance, fold } from "./text";
+
+/** Other names customers use. Folded text: no accents, unified Arabic letters. */
+const ALIASES: Record<string, string[]> = {
+  "sweet-almond": ["almond oil", "huile d amande", "huile amande", "زيت اللوز", "زيت لوز"],
+  coconut: ["coco", "الكوكو", "كوكو", "جوز هند"],
+  argan: ["argane", "arganier", "اركان", "ارغان", "الارغان", "ارقان", "الارقان"],
+  frankincense: ["luban", "loban", "oliban", "encens", "olibanum", "اللبان", "لبان"],
+  "prickly-pear-seed": [
+    "prickly pear",
+    "figue de barbarie",
+    "cactus",
+    "opuntia",
+    "التين الشوكي",
+    "الهنديه",
+    "الصبار الهندي",
+  ],
+  castor: ["castor", "خروع"],
+  "black-seed": [
+    "nigella",
+    "black cumin",
+    "cumin noir",
+    "blackseed",
+    "sanouj",
+    "الحبه السوداء",
+    "حبه البركه",
+    "السانوج",
+  ],
+  flaxseed: ["linseed", "flax", "huile de lin", "graines de lin", "كتان", "زريعه الكتان"],
+  "tea-tree": [
+    "teatree",
+    "tee tree",
+    "tea trea",
+    "melaleuca",
+    "arbre a the",
+    "شجره الشاي",
+    "شجر الشاي",
+    "تي تري",
+  ],
+  peppermint: ["mint", "menthe", "نعناع"],
+  sage: ["salmiya", "sauge", "المريميه", "مريميه", "سالميه"],
+  sunflower: ["دوار الشمس", "عباد الشمس"],
+  "pumpkin-seed": ["pumpkin", "courge", "يقطين", "القرع"],
+  rosemary: ["azir", "اكليل الجبل", "ازير", "روزماري"],
+  chamomile: ["camomile", "بابونج"],
+  "lemon-verbena": ["verbena", "louiza", "verveine", "لويزه"],
+  algae: ["seaweed", "algue", "طحالب"],
+  "apricot-kernel": ["apricot", "abricot", "المشمش", "مشمش"],
+  grapeseed: ["grape seed", "raisin", "بذور العنب"],
+  "shea-butter": ["shea", "karite", "الشيا", "شيا", "الكاريتي", "كاريتي"],
+  fenugreek: ["halba", "helba", "حلبه"],
+  clove: ["cloves", "girofle", "قرنفل"],
+  "tiger-nut": ["tigernut", "souchet", "cyperus", "tara", "سعد"],
+  thyme: ["thym", "zaatar", "زعتر"],
+  rose: ["الورد", "ورد"],
+};
+
+/** Too common as ordinary words to count without "oil" next to them. */
+const NEEDS_OIL_WORD = new Set([
+  "sage",
+  "lin",
+  "coco",
+  "neem",
+  "rose",
+  "ورد",
+  "سعد",
+  "sesame",
+  "noyau",
+]);
+const OIL_WORD = /\b(oils?|huiles?|beurre|butter)\b|زيت|زيوت|زبده/;
+
+type Name = { id: string; words: string[]; bare: boolean; weight: number };
+
+/** Words that carry no meaning in a name: "almond oil" is less specific than "bitter almond". */
+const FILLER = new Set(["oil", "huile", "زيت", "d", "de", "a", "la"]);
+
+function buildNames(products: Pick<Product, "id" | "name">[]): Name[] {
+  return products
+    .flatMap(({ id, name }) => {
+      const official = Object.values(name).map((n) => fold(n.replace(/\(.*?\)/g, " ")));
+      return [...new Set([...official, ...(ALIASES[id] ?? [])])].map((n) => ({
+        id,
+        words: n.split(" "),
+        bare: !NEEDS_OIL_WORD.has(n),
+        weight: n.split(" ").filter((w) => !FILLER.has(w)).length,
+      }));
+    })
+    .sort((a, b) => b.weight - a.weight || b.words.length - a.words.length);
+}
+
+/** Arabic glues "with", "for" and "and" to the next word: بالنعناع, للخروع. */
+function stripArabicPrefix(token: string): string {
+  return token.replace(/^(?:و|ف)?(?:بال|لل|كال|ال)(?=\p{Script=Arabic}{3,})/u, "");
+}
+
+function sameWord(token: string, word: string): boolean {
+  if (token === word) return true;
+  const a = stripArabicPrefix(token);
+  const b = stripArabicPrefix(word);
+  if (a === b || a === `${b}s`) return true;
+  // The first letter must match: "clove" and "glove" are different words.
+  if (a[0] !== b[0]) return false;
+  const max = allowedTypos(Math.min(a.length, b.length));
+  return max > 0 && editDistance(a, b, max) <= max;
+}
+
+export function createMentionFinder(products: Pick<Product, "id" | "name">[]) {
+  const names = buildNames(products);
+  return function findProducts(message: string): string[] {
+    const text = fold(message);
+    const tokens = text.split(" ");
+    const hasOilWord = OIL_WORD.test(text);
+    const used = new Array<boolean>(tokens.length).fill(false);
+    const found: { id: string; at: number }[] = [];
+    // Longest names first, so "bitter almond" is not also read as "almond".
+    for (const { id, words, bare } of names) {
+      if (!bare && !hasOilWord) continue;
+      for (let i = 0; i + words.length <= tokens.length; i++) {
+        const free = words.every((w, k) => !used[i + k] && sameWord(tokens[i + k]!, w));
+        if (!free) continue;
+        words.forEach((_, k) => (used[i + k] = true));
+        if (!found.some((f) => f.id === id)) found.push({ id, at: i });
+      }
+    }
+    return found.sort((a, b) => a.at - b.at).map((f) => f.id);
+  };
+}
+
+/** Oils that customers ask for and that a careless model likes to invent. */
+const OUTSIDE_OILS: [string, RegExp][] = [
+  ["lavender", /\b(lavend[ae]r|lavande)\b|خزام[يه]|لافندر/],
+  ["olive", /\bolives?\b|زيت (ال)?زيتون/],
+  ["avocado", /\b(avocados?|avocat)\b|افوكادو/],
+  ["rosehip", /\b(rose ?hips?|rosa mosqueta|rose musquee|eglantier)\b|ثمر الورد/],
+  ["marula", /\bmarula\b|مارولا/],
+  ["ylang-ylang", /\bylang\b/],
+  ["eucalyptus", /\beucalyptus\b|كاليتوس|اوكالبتوس|الكافور/],
+  ["lemon", /\b(lemon|citron)\b(?! verbena)|زيت (ال)?(ليمون|حامض)/],
+  ["orange", /\borange\b|البرتقال/],
+  ["bergamot", /\bbergamot(e)?\b|برغموت/],
+  ["geranium", /\bgeranium\b|عطرشيه|الجيرانيوم/],
+  ["patchouli", /\bpatchouli\b/],
+  ["sandalwood", /\b(sandalwood|santal)\b|الصندل/],
+  ["hemp", /\b(hemp|chanvre|cbd|cannabis)\b|القنب/],
+  ["macadamia", /\bmacadamia\b|مكاداميا/],
+  ["moringa", /\bmoringa\b|مورينغا/],
+  ["baobab", /\bbaobab\b/],
+  ["garlic", /\b(garlic|ail)\b|زيت (ال)?ثوم/],
+  ["onion", /\b(onion|oignon)\b|البصل/],
+  ["ginger", /\b(ginger|gingembre)\b|الزنجبيل|سكنجبير/],
+  ["cinnamon", /\b(cinnamon|cannelle)\b|القرفه/],
+  ["walnut", /\b(walnut|noix) oil\b|\bhuile de noix\b(?! de coco)|زيت (ال)?جوز(?! (ال)?هند)/],
+  ["hazelnut", /\b(hazelnut|noisette) oil\b|\bhuile de noisette\b|زيت (ال)?بندق/],
+  ["borage", /\b(borage|bourrache)\b/],
+  ["evening primrose", /\b(primrose|onagre)\b/],
+  ["jasmine", /\bjasmine?\b|الياسمين/],
+  ["neroli", /\bneroli\b|زهر البرتقال/],
+  ["myrtle", /\b(myrtle|myrte)\b|الريحان/],
+  ["cedarwood", /\b(cedar(wood)?|cedre)\b|الارز/],
+  ["amla", /\bamla\b|الاملج/],
+  ["monoi", /\bmonoi\b/],
+  ["fish", /\b(fish|cod liver) oil\b|زيت السمك/],
+  ["wheat germ", /\b(wheat germ|germe de ble)\b|جنين القمح/],
+  ["snail", /\b(snail|escargot)\b|الحلزون/],
+  ["oregano", /\borigan|\boregano\b/],
+  ["citronella", /\bcitronelle?a?\b/],
+  ["black pepper", /\b(black pepper|poivre noir)\b/],
+  ["babassu", /\bbabassu\b/],
+];
+
+const NOT_A_PLANT = new Set(
+  (
+    "the my your this that an a any some which what best good hair skin face body beard nail nails massage essential vegetable natural pure organic pressed cold infused carrier base dry oily curly dull damaged sensitive mature light rich strong scented leafy your of these those other more new one two much many oil oils and or with for is do have use using need want right first press baby custom blended " +
+    "visage corps cheveux barbe ongles peau seche grasse mature vegetale vegetales essentielle essentielles naturelle pure bio douce legere la le les une un votre vos quelle quel cette mon ma massage bain base coco lin " +
+    "للشعر للبشره للوجه للجسم نباتي نباتيه عطري عطريه طبيعي طبيعيه واحد معين مناسب جيد خفيف اخر افضل للحيه للاظافر الشعر البشره المساج التدليك هو الذي لي من في مع او"
+  ).split(" "),
+);
+
+export function findOutsideOils(message: string, knownWords: Set<string>): string[] {
+  const text = fold(message);
+  const listed = OUTSIDE_OILS.filter(([, pattern]) => pattern.test(text)).map(([name]) => name);
+  if (listed.length > 0) return listed;
+  // Unlisted names: "do you sell xyz oil", "huile de xyz", "زيت xyz".
+  const guesses = [
+    /\b([a-z]{4,}) oils?\b/.exec(text)?.[1],
+    /\bhuile (?:essentielle )?d(?:e|u|es)? ?(?:la |l )?([a-z]{4,})\b/.exec(text)?.[1],
+    /زيت (\p{Script=Arabic}{4,})/u.exec(text)?.[1],
+  ].filter((w): w is string => Boolean(w));
+  return guesses.filter(
+    // In Arabic a leading lam means "for": "an oil for massage".
+    (w) =>
+      !NOT_A_PLANT.has(w) &&
+      !w.startsWith("ل") &&
+      ![...knownWords].some((known) => sameWord(w, known)),
+  );
+}
+
+export function knownNameWords(products: Pick<Product, "id" | "name">[]): Set<string> {
+  return new Set(buildNames(products).flatMap((n) => n.words));
+}
