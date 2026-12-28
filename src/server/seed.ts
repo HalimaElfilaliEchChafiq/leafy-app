@@ -18,6 +18,10 @@ const START_STOCK = {
   "dropper-10": 30,
 } as const;
 
+/** Sample stock differs from oil to oil, and a few oils start low. */
+const STOCK_STEP = 4;
+const STOCK_SPREAD = 11;
+
 /** Fills an empty database. Existing prices, stock and texts are left alone. */
 export async function seedStore(): Promise<string> {
   const catalog = loadCatalogFile();
@@ -33,12 +37,12 @@ export async function seedStore(): Promise<string> {
         })),
       );
       await tx.insert(variants).values(
-        catalog.products.flatMap((p) =>
+        catalog.products.flatMap((p, position) =>
           p.formats.map((format) => ({
             productId: p.id,
             format,
             price: productPrice(catalog, p, format),
-            stock: START_STOCK[format],
+            stock: START_STOCK[format] - ((position * STOCK_STEP) % STOCK_SPREAD),
           })),
         ),
       );

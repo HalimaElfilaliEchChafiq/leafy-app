@@ -55,15 +55,17 @@ test("a new price reaches the store and the advisor", async ({ page }) => {
   await signIn(page);
   await page.goto("/admin/products");
   const price = page.getByLabel("Price of Castor oil, 30 ml bottle");
+  // Another value than the last run left, so that there is something to save.
+  const next = (await price.inputValue()) === "64" ? "66" : "64";
   await price.fill("0");
   await page.getByRole("button", { name: "Save Castor oil, 30 ml bottle" }).click();
   expect(await price.evaluate((el: HTMLInputElement) => el.validity.rangeUnderflow)).toBe(true);
-  await price.fill("64");
+  await price.fill(next);
   await page.getByRole("button", { name: "Save Castor oil, 30 ml bottle" }).click();
   await expect(page.getByText("Saved", { exact: true })).toBeVisible();
   await page.goto("/oils/castor");
-  await expect(page.getByTestId("price")).toHaveText("64 MAD");
-  await expect(await answerTo(page, question)).toContainText("64 MAD");
+  await expect(page.getByTestId("price")).toHaveText(`${next} MAD`);
+  await expect(await answerTo(page, question)).toContainText(`${next} MAD`);
 });
 
 test("a new precaution is quoted in the next answer", async ({ page }) => {

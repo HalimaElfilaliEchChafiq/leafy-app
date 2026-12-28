@@ -35,7 +35,7 @@ const DOTS: Record<OrderStatus, string> = {
   new: "bg-warning-line",
   confirmed: "bg-info",
   preparing: "bg-gold",
-  shipped: "bg-moss",
+  shipped: "bg-forest",
   delivered: "bg-success",
   cancelled: "bg-danger",
 };
@@ -131,7 +131,7 @@ export function OrdersTable({ orders }: { orders: OrderRow[] }) {
         const order =
           typeof x === "number" && typeof y === "number"
             ? x - y
-            : String(x).localeCompare(String(y));
+            : String(x).localeCompare(String(y)) || a.id - b.id;
         return sort.down ? -order : order;
       });
   }, [orders, query, status, sort]);
