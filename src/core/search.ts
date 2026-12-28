@@ -1,5 +1,5 @@
 import { CONCERNS, type Concern, type FormatId, type Product } from "./catalog";
-import { fold, isCloseTo } from "./text";
+import { editDistance, fold, isCloseTo } from "./text";
 
 const IGNORED = new Set([
   "oil",
@@ -25,12 +25,20 @@ function words(product: Product): { name: string[]; other: string[] } {
 const NAME_EXACT = 6;
 const NAME_PREFIX = 4;
 const NAME_TYPO = 3;
+const UNFINISHED_TYPO = 2;
 const OTHER_MATCH = 1;
+
+/** A word with a mistake that is still being typed: "jojj" on the way to "jojjoba". */
+const startsNear = (term: string, word: string) =>
+  term.length >= 4 &&
+  term.slice(0, 2) === word.slice(0, 2) &&
+  [-1, 0, 1].some((extra) => editDistance(term, word.slice(0, term.length + extra), 1) <= 1);
 
 function wordScore(term: string, product: ReturnType<typeof words>): number {
   if (product.name.includes(term)) return NAME_EXACT;
   if (term.length >= 2 && product.name.some((w) => w.startsWith(term))) return NAME_PREFIX;
   if (product.name.some((w) => isCloseTo(term, w))) return NAME_TYPO;
+  if (product.name.some((w) => startsNear(term, w))) return UNFINISHED_TYPO;
   if (product.other.some((w) => w === term || (term.length >= 3 && w.startsWith(term))))
     return OTHER_MATCH;
   return 0;

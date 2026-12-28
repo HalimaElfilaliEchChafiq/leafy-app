@@ -150,7 +150,11 @@ export async function answerQuestion(
   const history = question.history ?? [];
   const lang =
     question.lang ??
-    detectLanguage(question.text, history.length ? detectLanguage(history.at(-1)!) : "en");
+    detectLanguage(
+      question.text,
+      // "argan ?" has no language of its own: it keeps the one of the messages before it.
+      history.reduce<Language>((before, text) => detectLanguage(text, before), "en"),
+    );
   const say = PHRASES[lang];
   const nameOf = (id: string) =>
     say.oil(context.products.get(id)!.name[lang].replace(/ \(.*\)$/, ""));
@@ -174,13 +178,21 @@ export async function answerQuestion(
     mentioned = [...new Set([...mentioned, ...read.sold])];
     if (missing.length === 0) missing = read.missing;
   }
+  if (mentioned.length === 0 && missing.length === 0 && history.length > 0 && situations.length > 0)
+    // "And for me, is it fine?" refers to the oil named just before.
+    mentioned = context.findProducts(history.at(-1)!);
   // An oil named by the customer always brings its own card, with its precautions.
   const own = found.filter((p) => mentioned.includes(p.slug));
   const passages = [...own, ...found.filter((p) => !own.includes(p))];
   mark("search", searching);
+  const onlyMissing = missing.length > 0 && mentioned.length === 0;
   onStep({
     id: "found",
-    headings: (own.length ? own.slice(0, 2) : passages.slice(0, 4)).map((p) => p.heading),
+    headings: onlyMissing
+      ? []
+      : own.length === 0 && mentioned.length > 0
+        ? mentioned.map((id) => sentenceCase(nameOf(id)))
+        : (own.length ? own.slice(0, 2) : passages.slice(0, 4)).map((p) => p.heading),
   });
 
   const base = {
@@ -200,7 +212,7 @@ export async function answerQuestion(
     return { ...base, situations, professional: null, ...answer };
   };
 
-  if (missing.length > 0 && mentioned.length === 0) {
+  if (onlyMissing) {
     onStep({ id: "precaution", situations, lines: [] });
     onStep({ id: "catalogue", kept: [], removed: [], missing });
     return finish({
@@ -236,10 +248,6 @@ export async function answerQuestion(
   }
 
   const checking = performance.now();
-  if (mentioned.length === 0 && history.length > 0 && situations.length > 0) {
-    // "And for me, is it fine?" refers to the oil named just before.
-    mentioned = context.findProducts(history.at(-1)!);
-  }
   const suggested = draft ? draft.products : picksFromPassages(passages, mentioned, context);
   const { kept, removed } = checkPicks(suggested, situations, lang, context);
   const refused = mentioned.filter(

@@ -659,17 +659,38 @@ const ORDINARY_WORDS = new Set(
 const DENIALS = [
   /\b(am|m|is|are|re) not (currently )?(pregnant|breastfeeding|nursing|allergic)\b/g,
   /\b(isn|aren|ain) t (pregnant|breastfeeding|allergic)\b/g,
-  /\b(neither|nor|not) (pregnant|breastfeeding)( (n?or) (pregnant|breastfeeding))?\b/g,
+  /(?<!\bor )\b(neither|nor|not) (pregnant|breastfeeding)( (n?or) (pregnant|breastfeeding))?\b/g,
   /\bno (known )?allerg(y|ies)\b/g,
   /\b(ne )?suis (pas|ni) (enceinte|allergique)( ni (allaitante|enceinte))?\b/g,
-  /\bpas (enceinte|allergique|d allergies?)\b/g,
-  /(لست|ماشي|لا) (حاملا?|مرضعا?|حامله)( (ولا|او) مرضعا?)?/g,
+  /(?<!\bou )\bpas (enceinte|allergique|d allergies?)\b/g,
+  /(?<!(^| )(ولا|او|ام) )(لست|ماشي|لا) (حاملا?|مرضعا?|حامله)( (ولا|او) مرضعا?)?/g,
   /ليس(ت)? (لدي|عندي) حساسيه/g,
 ];
 
+/** "No allergies except nuts" is an allergy to nuts. */
+const EXCEPTION =
+  /\b(except\w*|apart from|other than|aside from|besides|(anything|nothing|everything) but|sauf|hormis|a part|a l exception|autre que)\b|(^| )(الا|ماعدا|عدا|باستثناء|سوي|غير) /;
+const CLAUSE_END = /[.,;:!?()\n\u060C\u061B\u061F\u2013\u2014]+/;
+
+/** A denial never reaches over a comma or a question mark: "or not? Pregnant and tired". */
+function withoutDenials(message: string): string {
+  const exception = EXCEPTION.test(fold(message));
+  return message
+    .split(CLAUSE_END)
+    .map((clause) =>
+      DENIALS.reduce(
+        (text, denial) =>
+          text.replace(denial, (said) => (exception && /allerg|حساسي/.test(said) ? said : " ")),
+        fold(clause),
+      ),
+    )
+    .join(" ")
+    .replace(/ +/g, " ")
+    .trim();
+}
+
 export function detectSituations(message: string): Situation[] {
-  let text = fold(message);
-  for (const denial of DENIALS) text = text.replace(denial, " ");
+  const text = withoutDenials(message);
   const tokens = text.split(" ").filter(Boolean);
   const reacts = REACTION.test(text);
   const found = SITUATIONS.filter((situation) => {

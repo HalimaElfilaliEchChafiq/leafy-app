@@ -149,6 +149,33 @@ describe("safety check", () => {
     ]);
     expect(steps.map((s) => s.id)).toEqual(["found", "precaution", "catalogue", "answer"]);
   });
+  it.each<[string, string, string]>([
+    ["Who can use clove oil?", "Clove oil is suitable for children and pregnant women.", "en"],
+    ["Qui peut utiliser le girofle ?", "Le girofle convient aux femmes enceintes.", "fr"],
+    ["من يستعمل زيت القرنفل؟", "زيت القرنفل مناسب للحامل والأطفال.", "ar"],
+  ])("does not let the model say who may use an oil: %s", async (text, reply) => {
+    const answer = await answerQuestion(
+      setup(model({ products: [{ id: "clove", reason: "Gentle for babies" }], reply })),
+      { text },
+    );
+    expect(answer.writtenBy).not.toBe("model");
+    expect(answer.text).not.toContain(reply);
+    expect(answer.products[0]?.reason ?? "").not.toContain("babies");
+  });
+  it("shows the precaution of the oil named before in the check", async () => {
+    const steps: Step[] = [];
+    await answerQuestion(
+      setup(null),
+      { text: "And for me? I am pregnant", history: ["Is clove oil good?"] },
+      (s) => steps.push(s),
+    );
+    const step = steps.find((s) => s.id === "precaution");
+    expect(step?.id === "precaution" && step.lines.length).toBeGreaterThan(0);
+  });
+  it("keeps the language of the conversation for a message without one", async () => {
+    const history = ["Quelle huile pour les cheveux ?", "argan ?"];
+    expect((await answerQuestion(setup(null), { text: "jojoba ?", history })).lang).toBe("fr");
+  });
   it("remembers what the customer said earlier", async () => {
     const answer = await answerQuestion(
       setup(model({ products: [{ id: "peppermint", reason: "fresh" }] })),

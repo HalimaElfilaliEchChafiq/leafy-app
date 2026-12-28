@@ -1,7 +1,7 @@
 import type { Language, Product } from "@/core/catalog";
 import { findOutsideOils } from "@/core/mentions";
 import { assess, hasForbiddenClaim, type Assessment, type CardSet } from "@/core/safety";
-import type { Situation } from "@/core/situations";
+import { detectSituations, LASTING_SITUATIONS, type Situation } from "@/core/situations";
 import { CLAIMED_NUMBER, fold, latinDigits } from "@/core/text";
 import type { Draft } from "./model";
 
@@ -60,6 +60,8 @@ export function checkText(
 ): TextProblem | null {
   if (!text.trim()) return "empty";
   if (hasForbiddenClaim(text)) return "claim";
+  // Who may use an oil during pregnancy, with an allergy or on a child is for the guide to say.
+  if (detectSituations(text).some((s) => LASTING_SITUATIONS.includes(s))) return "claim";
   if (findOutsideOils(text, context.knownWords).length > 0) return "outside-oil";
   const known = new Set(matches(evidence, NUMBER));
   if (matches(text, CLAIMED_NUMBER).some((n) => !new Set(matches(evidence, CLAIMED_NUMBER)).has(n)))

@@ -167,10 +167,24 @@ export function joinNames(names: string[], lang: Language): string {
   return names.slice(0, -1).join(separator) + last;
 }
 
-/** Shown before the first question. */
-export const exampleQuestions: { lang: Language; text: string }[] = [
-  { lang: "en", text: "Which oil suits dry ends?" },
-  { lang: "en", text: "I'm pregnant and I have dandruff. Can I use tea tree oil?" },
-  { lang: "fr", text: "Quelle huile pour une peau grasse ?" },
-  { lang: "ar", text: "كيف أستعمل زيت الأركان للشعر؟" },
-];
+/** Shown before the first question, in the language of the browser. */
+export const EXAMPLES: Record<Language, string[]> = {
+  en: [
+    "Which oil suits dry ends?",
+    "I'm pregnant and I have dandruff. Can I use tea tree oil?",
+    "How do I use castor oil on my eyebrows?",
+    "How much is delivery to Casablanca?",
+  ],
+  fr: [
+    "Quelle huile pour une peau grasse ?",
+    "Je suis enceinte. Puis-je utiliser l’huile d’arbre à thé ?",
+    "Comment utiliser l’huile de ricin ?",
+    "Combien coûte la livraison à Casablanca ?",
+  ],
+  ar: [
+    "كيف أستعمل زيت الأركان للشعر؟",
+    "أنا حامل، هل يمكنني استعمال زيت شجرة الشاي؟",
+    "ما هو الزيت المناسب للبشرة الدهنية؟",
+    "كم ثمن التوصيل إلى الدار البيضاء؟",
+  ],
+};

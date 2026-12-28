@@ -120,12 +120,29 @@ describe("oils named by the customer", () => {
   });
 });
 
+describe("ordinary words next to oil", () => {
+  it.each([
+    "Quelle huile de la gamme pour cheveux secs ?",
+    "Une huile de la marque ?",
+    "Which moisturizing oil for dry skin?",
+    "A cheaper oil please",
+    "Is there a soothing oil or a hair growth oil?",
+  ])("finds no oil in: %s", (text) => {
+    expect(find(text)).toEqual([]);
+    expect(findOutsideOils(text, known)).toEqual([]);
+  });
+});
+
 describe("search", () => {
   it("finds names with typos, in three languages", () => {
     expect(ids("argna")[0]).toBe("argan");
     expect(ids("figue de barbarie")[0]).toBe("prickly-pear-seed");
     expect(ids("الأركان")[0]).toBe("argan");
     expect(ids("Melaleuca")).toEqual(["tea-tree"]);
+  });
+  it("keeps the oil in sight while a name with a mistake is typed", () => {
+    for (const typed of ["jo", "jojj", "jojjo", "jojjob", "jojjoba"])
+      expect(ids(typed)).toContain("jojoba");
   });
   it("finds oils by need, and puts names first", () => {
     expect(ids("dandruff")).toEqual(["tea-tree"]);

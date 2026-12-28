@@ -99,11 +99,19 @@ function sameWord(token: string, word: string): boolean {
 /** A typo in a short word shows only in the whole name: "tea tre" is "tea tree". */
 function sameName(tokens: string[], words: string[]): boolean {
   if (tokens.every((token, i) => sameWord(token, words[i]!))) return true;
-  return (
-    words.length > 1 &&
-    tokens.every((token, i) => token[0] === words[i]![0]) &&
-    isCloseTo(tokens.join(""), words.join(""))
-  );
+  // "huile de la" is not a typing mistake for "huile de lin": small words must match exactly.
+  const [said, name] = [[] as string[], [] as string[]];
+  for (const [i, word] of words.entries()) {
+    const token = tokens[i]!;
+    if (token[0] !== word[0]) return false;
+    if (FILLER.has(word) || FILLER.has(token)) {
+      if (token !== word) return false;
+    } else {
+      said.push(token);
+      name.push(word);
+    }
+  }
+  return name.length > 1 && isCloseTo(said.join(""), name.join(""));
 }
 
 export function createMentionFinder(products: Pick<Product, "id" | "name">[]) {
@@ -175,6 +183,8 @@ const NOT_A_PLANT = new Set(
     "the my your this that an a any some which what best good hair skin face body beard nail nails massage essential vegetable natural pure organic pressed cold infused carrier base dry oily curly dull damaged sensitive mature light rich strong scented leafy your of these those other more new one two much many oil oils and or with for is do have use using need want right first press baby custom blended " +
     "each every several various different certain multiple four three five another only same such like than about also cosmetic gentle gentler lighter softer heavier stronger safer suitable " +
     "active macerated shampoo excess scalp cleansing choose pick mix recommend suggest apply precious favourite favorite specific quality available following first-cold-pressed " +
+    "nourishing moisturizing moisturising soothing calming relaxing refreshing cooling warming cleaning growth lightweight cheaper cheapest everyday daily simple popular famous local moroccan leafy organic fresh cold hot warm smooth thick thin finest favourite perfect right wrong same small large full empty single whole real fake premium luxury artisanal handmade scented unscented perfumed odourless greasy sticky silky nice great wonderful lovely excellent " +
+    "gamme marque boutique maison collection selection fabrication production catalogue liste meme semaine part place fois region cooperative " +
     "visage corps cheveux barbe ongles peau seche grasse mature vegetale vegetales essentielle essentielles naturelle pure bio douce legere la le les une un votre vos quelle quel cette mon ma massage bain base coco lin " +
     "للشعر للبشره للوجه للجسم نباتي نباتيه عطري عطريه طبيعي طبيعيه واحد معين مناسب جيد خفيف اخر افضل للحيه للاظافر الشعر البشره المساج التدليك هو الذي لي من في مع او"
   ).split(" "),

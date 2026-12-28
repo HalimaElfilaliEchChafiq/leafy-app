@@ -12,6 +12,8 @@ const TIMEOUT_MS = 30_000;
 const LOAD_TIMEOUT_MS = 180_000;
 const CONTEXT_TOKENS = 6144;
 
+const MAX_OIL_NAME = 60;
+
 export const DraftSchema = z.object({
   subject: z.enum(["oils", "shop", "unrelated"]),
   answered: z.boolean(),
@@ -24,7 +26,11 @@ export const ReadingSchema = z.object({
   situations: z
     .array(z.string())
     .transform((list) => SITUATIONS.filter((situation) => list.includes(situation))),
-  oils: z.array(z.string().max(60)),
+  // A name that is too long is dropped. It must not take the situations with it.
+  oils: z
+    .array(z.string())
+    .catch([])
+    .transform((names) => names.filter((name) => name.length <= MAX_OIL_NAME)),
 });
 /** What the customer said about themselves and which oils they name, however they word it. */
 export type Reading = z.infer<typeof ReadingSchema>;
