@@ -7,7 +7,8 @@
     "src/core/blend.ts",
     "src/core/cart.ts",
     "src/core/order.ts",
-    "src/core/quiz.ts"
+    "src/core/quiz.ts",
+    "src/core/safety.ts:580-646"
   ],
   "coverageAnalysis": "perTest",
   "concurrency": 6,
