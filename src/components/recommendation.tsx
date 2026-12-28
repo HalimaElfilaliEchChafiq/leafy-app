@@ -12,11 +12,20 @@ type Props = {
   reason: string;
   source: { href: string; label: string };
   notes?: string[];
+  /** The customer's own answers that this oil meets. */
+  matches?: string[];
   lang?: Language;
 };
 
 /** One recommended oil: what it is, why, and where that information comes from. */
-export function RecommendationCard({ product, reason, source, notes = [], lang = "en" }: Props) {
+export function RecommendationCard({
+  product,
+  reason,
+  source,
+  notes = [],
+  matches = [],
+  lang = "en",
+}: Props) {
   return (
     <article className="grid grid-cols-[6.5rem_1fr] gap-4 border-t border-line py-5 sm:grid-cols-[8rem_1fr]">
       <ProductImage
@@ -39,6 +48,9 @@ export function RecommendationCard({ product, reason, source, notes = [], lang =
         <p className="mt-2 text-sm" lang={lang}>
           {reason}
         </p>
+        {matches.length > 0 && (
+          <p className="mt-1 text-sm text-soft">Matches your answers: {matches.join(", ")}</p>
+        )}
         {notes.map((note) => (
           <p key={note} className="mt-2 border-s-2 border-warning-line ps-3 text-sm text-warning">
             {note}

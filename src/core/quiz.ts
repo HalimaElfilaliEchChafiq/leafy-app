@@ -1,4 +1,4 @@
-import type { Concern, Product } from "./catalog";
+import { CONCERNS, type Concern, type Product } from "./catalog";
 import { assess, standingPrecautions, type CardSet, type Precaution } from "./safety";
 import type { Situation } from "./situations";
 
@@ -14,13 +14,27 @@ export type Recommendation = {
   productId: string;
   score: number;
   reason: string;
+  /** The answers that this oil meets, in words. */
+  matches: string[];
   source: { slug: string; line: string };
   status: "caution" | "no-information" | "fits";
   precautions: Precaution[];
 };
 
-const WEIGHTS = { goal: 5, second: 3, texture: 2, scent: 2, readyToUse: 2, leading: 1 } as const;
+const WEIGHTS = {
+  goal: 5,
+  second: 3,
+  texture: 2,
+  wrongTexture: -4,
+  scent: 2,
+  readyToUse: 2,
+  leading: 1,
+} as const;
 export const QUIZ_RESULTS = 3;
+
+/** A rich butter is the wrong answer to "light, absorbed quickly", and the other way round. */
+const isOpposite = (a: QuizAnswers["texture"], b: Product["texture"]) =>
+  (a === "light" && b === "rich") || (a === "rich" && b === "light");
 
 /** Finds the line of the card that supports the recommendation. */
 const EVIDENCE: Record<Concern, RegExp> = {
@@ -83,14 +97,23 @@ export function recommend(
 
     let score = goal ? WEIGHTS.goal : 0;
     if (second) score += WEIGHTS.second;
-    if (product.texture === answers.texture) score += WEIGHTS.texture;
-    if (answers.scent === "none" && product.scent === "none") score += WEIGHTS.scent;
+    const sameTexture = product.texture === answers.texture;
+    if (sameTexture) score += WEIGHTS.texture;
+    if (isOpposite(answers.texture, product.texture)) score += WEIGHTS.wrongTexture;
+    const noScent = answers.scent === "none" && product.scent === "none";
+    if (noScent) score += WEIGHTS.scent;
     if (product.max_blend_percent === 100) score += WEIGHTS.readyToUse;
     if (product.concerns[0] === concern) score += WEIGHTS.leading;
     ranked.push({
       productId: product.id,
       score,
       reason: line.replace(/\.$/, ""),
+      matches: [
+        ...(goal ? [CONCERNS[answers.goal].label.toLowerCase()] : []),
+        ...(second ? [CONCERNS[answers.second!].label.toLowerCase()] : []),
+        ...(sameTexture ? [`${product.texture} texture`] : []),
+        ...(noScent ? ["no scent"] : []),
+      ],
       source: { slug: product.id, line },
       status: answers.situations.length === 0 ? "fits" : (status as "caution" | "no-information"),
       // Without a situation, the customer still sees who should not use the oil.

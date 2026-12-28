@@ -196,6 +196,14 @@ describe("quiz", () => {
       );
     }
   });
+  it("puts light oils before rich butters for someone who wants a light oil", () => {
+    const answers = { goal: "curly-hair", second: "dry-hair", scent: "none" } as const;
+    const light = ask({ ...answers, texture: "light" });
+    expect(light.map((r) => product(r.productId).texture)).toEqual(["light", "light", "rich"]);
+    expect(light[0]!.matches).toEqual(["dry hair", "light texture", "no scent"]);
+    const rich = ask({ ...answers, texture: "rich" });
+    expect(rich[0]!.matches).toEqual(["curly hair", "dry hair", "rich texture"]);
+  });
   it("respects scent and safety for every goal and situation", () => {
     for (const goal of ["dry-hair", "oily-scalp", "massage", "oily-skin", "dandruff"] as const)
       for (const situation of SITUATIONS)

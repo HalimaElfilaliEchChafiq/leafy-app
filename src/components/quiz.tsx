@@ -96,6 +96,7 @@ function Results({
               key={r.productId}
               product={r.product}
               reason={r.reason}
+              matches={r.matches}
               source={{ href: `/guide/en/${r.source.slug}`, label: `${r.product.name}, our guide` }}
               notes={[
                 ...r.precautions.map((p) => p.text),
