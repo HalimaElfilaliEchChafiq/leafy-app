@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import type { Language } from "@/core/catalog";
 import { saveSectionAction, type FormState } from "@/server/admin-actions";
 import { Button } from "../ui";
@@ -9,14 +9,9 @@ import { Button } from "../ui";
 type Props = { id: number; lang: Language; body: string; href: string };
 
 export function SectionForm({ id, lang, body, href }: Props) {
-  // Keep what was typed when the server refuses it.
-  const [state, action, pending] = useActionState(
-    async (previous: FormState & { body: string }, form: FormData) => ({
-      ...(await saveSectionAction(previous, form)),
-      body: String(form.get("body")),
-    }),
-    { body },
-  );
+  // Controlled, so that saving keeps the text and the place where the owner was typing.
+  const [text, setText] = useState(body);
+  const [state, action, pending] = useActionState<FormState, FormData>(saveSectionAction, {});
   return (
     <form action={action} className="mt-5 max-w-4xl">
       <input type="hidden" name="id" value={id} />
@@ -27,8 +22,8 @@ export function SectionForm({ id, lang, body, href }: Props) {
           lang={lang}
           dir={lang === "ar" ? "rtl" : "ltr"}
           rows={24}
-          key={state.body}
-          defaultValue={state.body}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
           required
           className="mt-1.5 field leading-relaxed font-normal"
         />
