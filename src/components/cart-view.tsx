@@ -54,10 +54,10 @@ function LineImage({ line }: { line: PricedLine }) {
       />
     );
   return (
-    <div className="relative aspect-square self-start overflow-hidden bg-sand">
+    <div aria-hidden className="relative aspect-square self-start overflow-hidden bg-sand">
       <BlendBottle
         name={line.blend!.name}
-        total={line.blend!.parts.reduce((sum, p) => sum + p.ml, 0)}
+        total={Math.round(line.blend!.parts.reduce((sum, p) => sum + p.ml, 0))}
         parts={line.blend!.parts.map((p) => ({ id: p.productId, name: "", ml: p.ml }))}
         className="absolute inset-0 size-full py-2"
       />

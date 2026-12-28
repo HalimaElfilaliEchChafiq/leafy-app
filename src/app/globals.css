@@ -189,6 +189,14 @@
   font-weight: 700;
   letter-spacing: 0.08em;
 }
+/* The part of a slider that an oil may not reach. */
+@utility forbidden {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--color-warning-line) 0 2px,
+    var(--color-warning-ground) 2px 6px
+  );
+}
 @utility field {
   width: 100%;
   min-height: 2.875rem;

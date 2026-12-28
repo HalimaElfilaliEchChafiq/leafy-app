@@ -89,7 +89,7 @@ function PartRow({
           {limit < scale && (
             <span
               aria-hidden
-              className="absolute inset-y-0 right-0 rounded-r-full bg-warning-line/35"
+              className="absolute inset-y-0 right-0 rounded-r-full forbidden"
               style={mark}
             />
           )}
@@ -180,7 +180,9 @@ export function BlendBuilder({ catalog, start }: Props) {
           }))}
         />
         <p aria-hidden className="flex flex-1 items-baseline justify-between gap-4 lg:hidden">
-          <span className="text-sm text-soft tabular-nums">
+          <span
+            className={`text-sm tabular-nums ${filled > total ? "font-bold text-warning" : "text-soft"}`}
+          >
             {filled} of {total} ml
           </span>
           <span className="font-bold tabular-nums">{formatMad(price)}</span>

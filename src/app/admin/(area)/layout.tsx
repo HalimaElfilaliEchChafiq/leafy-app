@@ -9,7 +9,9 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   await requireAdmin();
   return (
     <div className="grid flex-1 content-start md:grid-cols-[13rem_1fr] md:content-stretch">
-      <AdminNav />
+      <div className="bg-forest">
+        <AdminNav />
+      </div>
       <div className="min-w-0 bg-paper px-5 py-6 md:px-10 md:py-9">{children}</div>
     </div>
   );

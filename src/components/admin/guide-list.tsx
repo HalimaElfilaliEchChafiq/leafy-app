@@ -75,9 +75,7 @@ export function GuideList({ sections }: { sections: Section[] }) {
             >
               {s.title}
             </Link>
-            <span className="text-soft tabular-nums">
-              {s.edited ?? <span aria-label="Not edited">-</span>}
-            </span>
+            <span className="text-soft tabular-nums">{s.edited}</span>
           </li>
         ))}
       </ul>

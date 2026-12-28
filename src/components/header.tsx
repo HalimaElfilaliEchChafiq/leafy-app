@@ -24,7 +24,7 @@ function CartLink() {
     >
       <ShoppingBag aria-hidden strokeWidth={1.5} className="size-6" />
       {count > 0 && (
-        <span className="absolute top-0.5 right-0 grid h-5 min-w-5 place-items-center rounded-full bg-gold px-1 text-xs font-bold text-forest tabular-nums">
+        <span className="absolute top-0 -right-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-gold px-1 text-xs font-bold text-forest tabular-nums">
           {count}
         </span>
       )}

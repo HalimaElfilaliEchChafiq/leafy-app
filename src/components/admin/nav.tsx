@@ -16,7 +16,7 @@ const ITEM =
 export function AdminNav() {
   const path = usePathname();
   return (
-    <div className="on-dark flex items-center bg-forest px-2 py-3 text-ivory md:flex-col md:items-stretch md:px-4 md:py-8">
+    <div className="on-dark flex items-center bg-forest px-2 py-3 text-ivory md:sticky md:top-0 md:h-svh md:flex-col md:items-stretch md:px-4 md:py-8">
       <p className="px-2.5 font-display text-lg tracking-[0.2em] text-gold max-sm:hidden md:mb-8 md:px-3">
         LEAFY
       </p>

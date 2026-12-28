@@ -35,7 +35,7 @@ export default async function OrderPage({ params }: { params: Promise<{ token: s
       <div>
         <h1 className="text-2xl md:text-[3.5rem]">Thank you, {order.customerName}</h1>
         <p className="mt-4 max-w-prose text-soft">
-          Order <strong className="text-ink">{order.number}</strong> is ready. Send the prepared
+          Order <strong className="text-ink">{order.number}</strong> is received. Send the prepared
           message to confirm it. Keep this page: it shows the status of your order.
         </p>
         {env().STORE_MODE === "demo" && (
@@ -81,7 +81,9 @@ export default async function OrderPage({ params }: { params: Promise<{ token: s
                 {line.quantity} x {line.title}, {line.format}
                 {line.details && <span className="block text-soft">{line.details}</span>}
               </span>
-              <span className="tabular-nums">{formatMad(line.quantity * line.unitPrice)}</span>
+              <span className="shrink-0 whitespace-nowrap tabular-nums">
+                {formatMad(line.quantity * line.unitPrice)}
+              </span>
             </li>
           ))}
         </ul>
