@@ -15,3 +15,8 @@ CLAUDE.md
 AGENTS.md
 skills-lock.json
 docs
+.stryker-tmp
+reports
+renders
+test-results
+playwright-report
