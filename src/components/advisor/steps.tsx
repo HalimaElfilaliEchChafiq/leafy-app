@@ -1,54 +1,125 @@
 import { Check, ShieldCheck, TriangleAlert } from "lucide-react";
+import type { Language } from "@/core/catalog";
+import { PHRASES } from "@/server/advisor/phrases";
 import type { Step, StepId } from "@/server/advisor/pipeline";
 
-const TITLES: Record<StepId, string> = {
-  found: "Search the guide",
-  precaution: "Look for precautions",
-  catalogue: "Check the catalogue",
-  answer: "Answer",
+type Words = Record<StepId, string> & {
+  checked: string;
+  hit: string;
+  nothing: string;
+  situation: string;
+  noSituation: string;
+  guide: string;
+  missing: string;
+  ruledOut: string;
+  allowed: string;
+  noProduct: string;
+  after: string;
 };
-const ORDER = Object.keys(TITLES) as StepId[];
+export const STEP_TITLES: Record<Language, Words> = {
+  en: {
+    checked: "How this answer was checked",
+    found: "Search the guide",
+    precaution: "Look for precautions",
+    catalogue: "Check the catalogue",
+    answer: "Answer",
+    hit: "Found",
+    nothing: "Nothing found",
+    situation: "Situation",
+    noSituation: "No special situation mentioned",
+    guide: "Guide",
+    missing: "Not in the catalogue",
+    ruledOut: "Ruled out",
+    allowed: "Allowed",
+    noProduct: "No product to check",
+    after: "Shown only after every check",
+  },
+  fr: {
+    checked: "Comment cette réponse a été vérifiée",
+    found: "Recherche dans le guide",
+    precaution: "Recherche des précautions",
+    catalogue: "Contrôle du catalogue",
+    answer: "Réponse",
+    hit: "Trouvé",
+    nothing: "Aucun résultat",
+    situation: "Situation",
+    noSituation: "Aucune situation particulière",
+    guide: "Guide",
+    missing: "Absent du catalogue",
+    ruledOut: "Écarté",
+    allowed: "Autorisé",
+    noProduct: "Aucun produit à contrôler",
+    after: "Affichée seulement après tous les contrôles",
+  },
+  ar: {
+    checked: "كيف تم التحقق من هذه الإجابة",
+    found: "البحث في الدليل",
+    precaution: "البحث عن الاحتياطات",
+    catalogue: "مراجعة قائمة المنتجات",
+    answer: "الإجابة",
+    hit: "تم العثور على",
+    nothing: "لا توجد نتائج",
+    situation: "الحالة",
+    noSituation: "لم تُذكر أي حالة خاصة",
+    guide: "الدليل",
+    missing: "غير موجود في منتجاتنا",
+    ruledOut: "مستبعد",
+    allowed: "مسموح",
+    noProduct: "لا يوجد منتج للمراجعة",
+    after: "تظهر فقط بعد كل المراجعات",
+  },
+};
+const ORDER: StepId[] = ["found", "precaution", "catalogue", "answer"];
 
-const words = (id: string) => id.replace(/-/g, " ");
-
-function describe(step: Step): { text: string[]; alert: boolean } {
+function describe(step: Step, lang: Language): { text: string[]; alert: boolean } {
+  const say = STEP_TITLES[lang];
+  const line = (title: string, text: string) => `${title}${lang === "fr" ? " :" : ":"} ${text}`;
+  const list = (items: string[]) => items.join(lang === "ar" ? "، " : ", ");
   switch (step.id) {
     case "found":
       return {
-        text: step.headings.length ? step.headings.map((h) => `Found: ${h}`) : ["Nothing found"],
+        text: step.headings.length ? step.headings.map((h) => line(say.hit, h)) : [say.nothing],
         alert: false,
       };
     case "precaution":
-      if (step.situations.length === 0)
-        return { text: ["No special situation mentioned"], alert: false };
+      if (step.situations.length === 0) return { text: [say.noSituation], alert: false };
       return {
-        text: [`Situation: ${step.situations.map(words).join(", ")}`, ...step.lines],
+        text: [
+          line(say.situation, list(step.situations.map((s) => PHRASES[lang].situations[s]))),
+          ...step.lines.map((l) => line(say.guide, l)),
+        ],
         alert: true,
       };
     case "catalogue": {
       const lines = [
-        ...step.missing.map((m) => `Not in the catalogue: ${m}`),
-        ...step.removed.map((r) => `Ruled out: ${words(r.id)}`),
-        ...(step.kept.length ? [`Allowed: ${step.kept.map(words).join(", ")}`] : []),
+        ...step.missing.map((m) => line(say.missing, m)),
+        ...step.removed.map((name) => line(say.ruledOut, name)),
+        ...(step.kept.length ? [line(say.allowed, list(step.kept))] : []),
       ];
       return {
-        text: lines.length ? lines : ["No product to check"],
+        text: lines.length ? lines : [say.noProduct],
         alert: step.missing.length + step.removed.length > 0,
       };
     }
     case "answer":
-      return { text: ["Shown only after every check"], alert: false };
+      return { text: [say.after], alert: false };
   }
 }
 
+type Props = { steps: Step[]; busy: boolean; lang?: Language };
+
 /** The path of one answer, filled in as the server reports each step. */
-export function CheckSteps({ steps, busy }: { steps: Step[]; busy: boolean }) {
+export function CheckSteps({ steps, busy, lang = "en" }: Props) {
   const reached = steps.length;
   return (
-    <ol className="border-s-4 border-warning-line bg-warning-ground px-5 py-5">
+    <ol
+      lang={lang}
+      dir={lang === "ar" ? "rtl" : "ltr"}
+      className="border-s-4 border-warning-line bg-warning-ground px-5 py-5"
+    >
       {ORDER.map((id, index) => {
         const step = steps.find((s) => s.id === id);
-        const result = step && describe(step);
+        const result = step && describe(step, lang);
         const Icon = result?.alert ? TriangleAlert : id === "answer" ? ShieldCheck : Check;
         return (
           <li
@@ -62,14 +133,10 @@ export function CheckSteps({ steps, busy }: { steps: Step[]; busy: boolean }) {
               {step ? <Icon aria-hidden strokeWidth={1.75} className="size-4" /> : index + 1}
             </span>
             <div className={step ? "" : "text-soft"}>
-              <p className="text-sm font-bold">{TITLES[id]}</p>
+              <p className="text-sm font-bold">{STEP_TITLES[lang][id]}</p>
               {result?.text.map((line) => (
-                <p
-                  key={line}
-                  dir="auto"
-                  className="animate-[rise_240ms_var(--ease-out)] text-sm break-words"
-                >
-                  {line}
+                <p key={line} className="animate-[rise_240ms_var(--ease-out)] text-sm break-words">
+                  <bdi>{line}</bdi>
                 </p>
               ))}
             </div>

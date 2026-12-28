@@ -3,7 +3,6 @@ import { detectLanguage } from "@/core/language";
 import { asksPrice, findOutsideOils, sortReadOils } from "@/core/mentions";
 import {
   assess,
-  needsProfessional,
   situationNotes,
   standingPrecautions,
   type Precaution,
@@ -18,7 +17,7 @@ import {
 import type { Passage, SearchResult } from "../knowledge";
 import { checkPicks, checkText, guideReason, type CatalogueContext, type Removal } from "./check";
 import { MAX_PICKS, type AdvisorModel, type Draft, type Reading } from "./model";
-import { joinNames, PHRASES } from "./phrases";
+import { joinNames, PHRASES, professionalAdvice } from "./phrases";
 
 export type Source = { slug: string; lang: Language; heading: string; part: Passage["part"] };
 export type AnswerProduct = {
@@ -49,7 +48,8 @@ export type StepId = "found" | "precaution" | "catalogue" | "answer";
 export type Step =
   | { id: "found"; headings: string[] }
   | { id: "precaution"; situations: Situation[]; lines: string[] }
-  | { id: "catalogue"; kept: string[]; removed: Removal[]; missing: string[] }
+  /** Names, in the language of the answer. */
+  | { id: "catalogue"; kept: string[]; removed: string[]; missing: string[] }
   | { id: "answer" };
 
 export type AdvisorDeps = {
@@ -180,7 +180,7 @@ export async function answerQuestion(
   mark("search", searching);
   onStep({
     id: "found",
-    headings: (own.length ? own : passages).slice(0, 2).map((p) => p.heading),
+    headings: (own.length ? own.slice(0, 2) : passages.slice(0, 4)).map((p) => p.heading),
   });
 
   const base = {
@@ -206,7 +206,7 @@ export async function answerQuestion(
     return finish({
       kind: "not-in-catalogue",
       text: say.notInCatalogue(joinNames(missing, lang)),
-      professional: needsProfessional(situations) ? say.professional : null,
+      professional: professionalAdvice(situations, lang),
       writtenBy: "rules",
     });
   }
@@ -248,7 +248,12 @@ export async function answerQuestion(
   for (const id of refused)
     if (!removed.some((r) => r.id === id)) removed.push({ id, why: "precaution" });
   mark("check", checking);
-  onStep({ id: "catalogue", kept: kept.map((k) => k.id), removed, missing });
+  onStep({
+    id: "catalogue",
+    kept: kept.map((k) => context.products.get(k.id)!.name[lang]),
+    removed: removed.map((r) => context.products.get(r.id)?.name[lang] ?? r.id),
+    missing,
+  });
 
   const evidence = [
     ...passages.map((p) => p.content),
@@ -315,7 +320,7 @@ export async function answerQuestion(
       precautions,
       products,
       situations,
-      professional: needsProfessional(situations) ? say.professional : null,
+      professional: professionalAdvice(situations, lang),
       sources: [
         ...[...new Set(quoted.map((p) => p.productId))].map((id): Source => {
           const line = quoted.find((p) => p.productId === id)!;
@@ -327,7 +332,7 @@ export async function answerQuestion(
           };
         }),
         ...(notes.length > 0
-          ? [{ slug: "section-4", lang, heading: "LEAFY", part: "body" as const }]
+          ? [{ slug: "section-4", lang, heading: say.generalAdvice, part: "body" as const }]
           : []),
       ],
       removed,

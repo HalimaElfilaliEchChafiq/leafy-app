@@ -34,6 +34,9 @@ const FIELD_HEADINGS: Record<string, CardField> = {
   الاحتياطات: "precautions",
 };
 
+export const isPrecautionHeading = (text: string): boolean =>
+  FIELD_HEADINGS[text.trim()] === "precautions";
+
 /** Splits a knowledge base file into brand sections (#) and oil cards (##). */
 export function parseKbFile(markdown: string, lang: Language): KbSection[] {
   const sections: KbSection[] = [];

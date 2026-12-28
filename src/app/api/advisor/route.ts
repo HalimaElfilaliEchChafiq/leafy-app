@@ -25,27 +25,19 @@ export async function POST(request: Request) {
     return Response.json({ error: "Write a question of up to 400 characters." }, { status: 400 });
 
   const encoder = new TextEncoder();
+  let open = true;
   const stream = new ReadableStream({
+    // The customer closed the page: finish the answer for the cache, but send nothing more.
+    cancel() {
+      open = false;
+    },
     async start(controller) {
-      const send = (event: AdvisorEvent) =>
-        controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`));
+      const send = (event: AdvisorEvent) => {
+        if (open) controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`));
+      };
       try {
         const products = await listProducts();
-        const names = (ids: string[]) =>
-          ids.map((id) => products.find((p) => p.id === id)?.name.en ?? id);
-        const answer = await ask(question.data, (step) =>
-          send({
-            type: "step",
-            step:
-              step.id === "catalogue"
-                ? {
-                    ...step,
-                    kept: names(step.kept),
-                    removed: step.removed.map((r) => ({ ...r, id: names([r.id])[0]! })),
-                  }
-                : step,
-          }),
-        );
+        const answer = await ask(question.data, (step) => send({ type: "step", step }));
         send({
           type: "answer",
           answer,
@@ -57,7 +49,7 @@ export async function POST(request: Request) {
         console.error("Advisor failed:", (error as Error).message);
         send({ type: "error", message: "The advisor could not answer. Please try again." });
       }
-      controller.close();
+      if (open) controller.close();
     },
   });
   return new Response(stream, {

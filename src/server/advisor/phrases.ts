@@ -1,4 +1,5 @@
 import type { Language } from "@/core/catalog";
+import { needsProfessional } from "@/core/safety";
 import type { Situation } from "@/core/situations";
 
 type Phrases = {
@@ -8,10 +9,13 @@ type Phrases = {
   avoidList: (situation: string, names: string) => string;
   noInformation: (situation: string) => string;
   others: string;
+  /** The second form names a midwife, for pregnancy and breastfeeding. */
   professional: string;
+  professionalBirth: string;
   notInCatalogue: (names: string) => string;
   alsoMissing: (names: string) => string;
   offTopic: string;
+  generalAdvice: string;
   unknown: string;
   fromGuide: string;
   notMedicine: string;
@@ -30,10 +34,12 @@ export const PHRASES: Record<Language, Phrases> = {
     noInformation: (situation) =>
       `Our guide has no information about the other oils for ${situation}, so we cannot say that they are suitable.`,
     others: "These oils are not in that list. Read the note on each one before you choose.",
-    professional: "Please ask a doctor, midwife or pharmacist before you use any oil.",
+    professional: "Please ask a doctor or pharmacist before you use any oil.",
+    professionalBirth: "Please ask a doctor, midwife or pharmacist before you use any oil.",
     notInCatalogue: (names) =>
       `We do not sell ${names} oil: it is not in our catalogue. Tell me what you need it for, and I will look for one of our own oils.`,
     alsoMissing: (names) => `We do not sell ${names} oil.`,
+    generalAdvice: "General advice",
     offTopic:
       "I can only help with LEAFY: our oils, how to use them, blends, orders and delivery. What would you like to know?",
     unknown:
@@ -69,11 +75,13 @@ export const PHRASES: Record<Language, Phrases> = {
       `Notre guide ne donne aucune information sur les autres huiles pour ${situation} : nous ne pouvons pas dire qu’elles conviennent.`,
     others:
       "Ces huiles ne figurent pas dans cette liste. Lisez la note de chacune avant de choisir.",
-    professional:
+    professional: "Demandez l’avis d’un médecin ou d’un pharmacien avant d’utiliser une huile.",
+    professionalBirth:
       "Demandez l’avis d’un médecin, d’une sage-femme ou d’un pharmacien avant d’utiliser une huile.",
     notInCatalogue: (names) =>
       `Nous ne vendons pas d’huile « ${names} » : elle ne fait pas partie de notre catalogue. Dites-moi pour quel besoin, et je chercherai parmi nos huiles.`,
     alsoMissing: (names) => `Nous ne vendons pas d’huile « ${names} ».`,
+    generalAdvice: "Conseils généraux",
     offTopic:
       "Je peux seulement vous aider au sujet de LEAFY : nos huiles, leur utilisation, les mélanges, la commande et la livraison. Que souhaitez-vous savoir ?",
     unknown:
@@ -112,10 +120,12 @@ export const PHRASES: Record<Language, Phrases> = {
     noInformation: (situation) =>
       `لا توجد في دليلنا معلومات عن الزيوت الأخرى بخصوص ${situation}، لذلك لا يمكننا القول إنها مناسبة.`,
     others: "هذه الزيوت ليست ضمن تلك القائمة. اقرأ الملاحظة الخاصة بكل زيت قبل الاختيار.",
-    professional: "يُرجى استشارة طبيب أو قابلة أو صيدلي قبل استعمال أي زيت.",
+    professional: "يُرجى استشارة طبيب أو صيدلي قبل استعمال أي زيت.",
+    professionalBirth: "يُرجى استشارة طبيب أو قابلة أو صيدلي قبل استعمال أي زيت.",
     notInCatalogue: (names) =>
       `لا نبيع هذا الزيت (${names})، فهو غير موجود في قائمة منتجاتنا. أخبرني بما تحتاجه وسأبحث لك بين زيوتنا.`,
     alsoMissing: (names) => `لا نبيع هذا الزيت (${names}).`,
+    generalAdvice: "نصائح عامة",
     offTopic:
       "يمكنني المساعدة فقط في ما يخص LEAFY: زيوتنا وطريقة استعمالها والخلطات والطلب والتوصيل. ماذا تود أن تعرف؟",
     unknown: "لا أعرف: لا يجيب دليلنا عن هذا السؤال. تواصل معنا عبر واتساب أو إنستغرام.",
@@ -142,6 +152,13 @@ export const PHRASES: Record<Language, Phrases> = {
     },
   },
 };
+
+/** Who to ask, when the situation calls for it. */
+export function professionalAdvice(situations: Situation[], lang: Language): string | null {
+  if (!needsProfessional(situations)) return null;
+  const birth = situations.includes("pregnancy") || situations.includes("breastfeeding");
+  return birth ? PHRASES[lang].professionalBirth : PHRASES[lang].professional;
+}
 
 export function joinNames(names: string[], lang: Language): string {
   if (names.length < 2) return names.join("");

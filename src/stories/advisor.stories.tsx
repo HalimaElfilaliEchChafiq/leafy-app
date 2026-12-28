@@ -39,7 +39,7 @@ export const Refused: Story = {
         {
           id: "catalogue",
           kept: [],
-          removed: [{ id: "Tea Tree", why: "precaution" }],
+          removed: ["Tea Tree"],
           missing: [],
         },
         { id: "answer" },
@@ -54,15 +54,18 @@ export const Suggestion: Story = {
 export const RightToLeft: Story = {
   render: () => <AnswerView answer={arabic} products={[{ ...summary, name: almond.name.ar }]} />,
 };
-export const EmptyBottle: Story = { render: () => <BlendBottle name="" parts={[]} total={50} /> };
+export const EmptyBottle: Story = {
+  render: () => <BlendBottle className="h-96" name="" parts={[]} total={50} />,
+};
 export const FullBottle: Story = {
   render: () => (
     <BlendBottle
+      className="h-96"
       name="Soft Mornings"
       total={50}
       parts={[
-        { product: almond, ml: 20 },
-        { product: jojoba, ml: 30 },
+        { id: "sweet-almond", name: "Sweet Almond", ml: 20 },
+        { id: "jojoba", name: "Jojoba", ml: 30 },
       ]}
     />
   ),

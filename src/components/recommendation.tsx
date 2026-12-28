@@ -15,6 +15,8 @@ type Props = {
   /** The customer's own answers that this oil meets. */
   matches?: string[];
   lang?: Language;
+  /** The best match: larger, with the main button of the page. */
+  lead?: boolean;
 };
 
 /** One recommended oil: what it is, why, and where that information comes from. */
@@ -25,25 +27,31 @@ export function RecommendationCard({
   notes = [],
   matches = [],
   lang = "en",
+  lead = false,
 }: Props) {
   return (
-    <article className="grid grid-cols-[6.5rem_1fr] gap-4 border-t border-line py-5 sm:grid-cols-[8rem_1fr]">
+    <article
+      className={`grid grid-cols-[6.5rem_1fr] gap-4 border-t py-5 ${lead ? "border-forest sm:grid-cols-[13rem_1fr] sm:gap-7" : "border-line sm:grid-cols-[8rem_1fr]"}`}
+    >
       <ProductImage
         id={product.id}
         format={product.format}
         alt=""
-        sizes="128px"
+        close
+        sizes={lead ? "208px" : "128px"}
         className="self-start"
       />
       <div className="min-w-0">
-        <h3 className="text-lg" lang={lang}>
+        <h3 className={lead ? "text-xl" : "text-lg"} lang={lang}>
           <Link href={`/oils/${product.id}`} className="hover:underline hover:underline-offset-4">
             {product.name}
           </Link>
         </h3>
         <p className="text-sm text-soft" dir="ltr">
           {product.formatLabel},{" "}
-          <span className="font-bold text-ink tabular-nums">{formatMad(product.price)}</span>
+          <span className="font-bold whitespace-nowrap text-ink tabular-nums">
+            {formatMad(product.price)}
+          </span>
         </p>
         <p className="mt-2 text-sm" lang={lang}>
           {reason}
@@ -65,7 +73,7 @@ export function RecommendationCard({
           </Link>
         </p>
         <AddToCart
-          tone="line"
+          tone={lead ? "solid" : "line"}
           className="mt-1 max-w-56"
           disabled={!product.inStock}
           label={product.inStock ? "Add to cart" : "Out of stock"}

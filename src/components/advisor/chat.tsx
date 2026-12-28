@@ -1,16 +1,19 @@
 "use client";
 
-import { ArrowUp } from "lucide-react";
+import { ArrowRight, ArrowUp } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import type { Language } from "@/core/catalog";
+import { detectLanguage } from "@/core/language";
 import type { ProductSummary } from "@/server/advisor/cards";
 import type { Answer, Step } from "@/server/advisor/pipeline";
 import { AnswerView } from "./answer";
-import { CheckSteps } from "./steps";
+import { CheckSteps, STEP_TITLES } from "./steps";
 import { readEvents } from "./stream";
 
 type Turn = {
   id: number;
   question: string;
+  lang: Language;
   steps: Step[];
   answer?: Answer;
   products: ProductSummary[];
@@ -26,12 +29,13 @@ export function Chat({ examples }: { examples: Example[] }) {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
-  const end = useRef<HTMLDivElement>(null);
+  const latest = useRef<HTMLElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const last = turns.at(-1);
 
   useEffect(() => {
-    if (turns.length > 0) end.current?.scrollIntoView({ block: "end", behavior: "smooth" });
+    // The question stays in view, just under the header, and its answer follows it.
+    if (turns.length > 0) latest.current?.scrollIntoView({ block: "start", behavior: "smooth" });
   }, [turns.length, last?.answer, last?.error]);
 
   const update = (id: number, change: (turn: Turn) => Partial<Turn>) =>
@@ -41,11 +45,13 @@ export function Chat({ examples }: { examples: Example[] }) {
     const question = text.trim();
     if (!question || busy) return;
     const id = turns.length;
+    // The same rule as on the server, so that the steps speak the language of the answer.
+    const lang = detectLanguage(question, last?.lang);
     const history = turns.map((t) => t.question).slice(-HISTORY);
     const situations = [...new Set(turns.flatMap((t) => t.answer?.situations ?? []))];
     setBusy(true);
     setDraft("");
-    setTurns((all) => [...all, { id, question, steps: [], products: [] }]);
+    setTurns((all) => [...all, { id, question, lang, steps: [], products: [] }]);
     try {
       const response = await fetch("/api/advisor", {
         method: "POST",
@@ -89,9 +95,14 @@ export function Chat({ examples }: { examples: Example[] }) {
                       lang={example.lang}
                       dir={example.lang === "ar" ? "rtl" : "ltr"}
                       onClick={() => void send(example.text)}
-                      className="w-full py-4 text-start transition-colors hover:text-moss"
+                      className="group flex min-h-14 w-full items-center justify-between gap-4 py-3 text-start transition-colors hover:text-moss"
                     >
                       {example.text}
+                      <ArrowRight
+                        aria-hidden
+                        strokeWidth={1.5}
+                        className="size-4.5 shrink-0 text-gold-ink transition-transform group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1"
+                      />
                     </button>
                   </li>
                 ))}
@@ -99,7 +110,11 @@ export function Chat({ examples }: { examples: Example[] }) {
             </div>
           )}
           {turns.map((turn) => (
-            <article key={turn.id} className="mb-10">
+            <article
+              key={turn.id}
+              ref={turn === last ? latest : undefined}
+              className="mb-10 scroll-mt-32 last:min-h-[calc(100svh-17rem)]"
+            >
               <p
                 dir="auto"
                 className="ms-auto mb-6 w-fit max-w-[85%] rounded-md bg-forest px-5 py-3 text-ivory"
@@ -107,10 +122,18 @@ export function Chat({ examples }: { examples: Example[] }) {
                 {turn.question}
               </p>
               <details className="mb-5 lg:hidden" open={!turn.answer}>
-                <summary className="min-h-11 py-2.5 text-sm font-bold">
-                  How this answer was checked
+                <summary
+                  lang={turn.lang}
+                  dir="auto"
+                  className="disclosure min-h-11 py-2.5 text-sm font-bold"
+                >
+                  {STEP_TITLES[turn.lang].checked}
                 </summary>
-                <CheckSteps steps={turn.steps} busy={!turn.answer && !turn.error} />
+                <CheckSteps
+                  lang={turn.lang}
+                  steps={turn.steps}
+                  busy={!turn.answer && !turn.error}
+                />
               </details>
               {turn.answer && <AnswerView answer={turn.answer} products={turn.products} />}
               {!turn.answer && !turn.error && (
@@ -138,9 +161,8 @@ export function Chat({ examples }: { examples: Example[] }) {
               )}
             </article>
           ))}
-          <div ref={end} className="scroll-mb-40" />
         </div>
-        <form onSubmit={submit} className="sticky bottom-0 bg-ivory pt-3 pb-5">
+        <form onSubmit={submit} className="sticky bottom-0 border-t border-line bg-ivory pt-4 pb-5">
           <div className="flex items-end gap-2.5">
             <label className="flex-1">
               <span className="sr-only">Your question, in English, French or Arabic</span>
@@ -177,11 +199,13 @@ export function Chat({ examples }: { examples: Example[] }) {
         aria-label="How the answer is checked"
         className="hidden lg:sticky lg:top-28 lg:block lg:self-start"
       >
-        <h2 className="text-lg">How this answer is checked</h2>
+        <h2 className="text-lg">
+          {last ? "How this answer is checked" : "How every answer is checked"}
+        </h2>
         <p className="mt-2 mb-5 text-sm text-soft">
           A language model may write the text. Our rules decide what you see.
         </p>
-        <CheckSteps steps={last?.steps ?? []} busy={busy} />
+        <CheckSteps lang={last?.lang ?? "en"} steps={last?.steps ?? []} busy={busy} />
       </section>
     </div>
   );

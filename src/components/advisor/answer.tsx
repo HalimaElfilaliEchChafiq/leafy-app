@@ -24,8 +24,11 @@ const LABELS = {
 export function AnswerView({ answer, products }: { answer: Answer; products: ProductSummary[] }) {
   const { lang } = answer;
   const say = LABELS[lang];
+  // A recommended oil already carries its own source.
+  const shown = new Set(answer.products.map((p) => p.id));
   const sources = answer.sources.filter(
-    (s, i, all) => all.findIndex((x) => x.slug === s.slug && x.lang === s.lang) === i,
+    (s, i, all) =>
+      !shown.has(s.slug) && all.findIndex((x) => x.slug === s.slug && x.lang === s.lang) === i,
   );
   return (
     <div
@@ -57,13 +60,14 @@ export function AnswerView({ answer, products }: { answer: Answer; products: Pro
       {answer.professional && <p className="mt-4 font-bold">{answer.professional}</p>}
       {answer.products.length > 0 && (
         <div className="mt-5">
-          {answer.products.map((p) => {
+          {answer.products.map((p, i) => {
             const product = products.find((x) => x.id === p.id);
             return (
               product && (
                 <RecommendationCard
                   key={p.id}
                   product={product}
+                  lead={i === 0 && answer.products.length > 1}
                   reason={p.reason}
                   lang={lang}
                   source={{ href: `/guide/${lang}/${p.id}`, label: "our guide" }}
