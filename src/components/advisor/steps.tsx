@@ -9,7 +9,7 @@ const TITLES: Record<StepId, string> = {
 };
 const ORDER = Object.keys(TITLES) as StepId[];
 
-const SITUATION_WORDS = (id: string) => id.replace(/-/g, " ");
+const words = (id: string) => id.replace(/-/g, " ");
 
 function describe(step: Step): { text: string[]; alert: boolean } {
   switch (step.id) {
@@ -22,14 +22,14 @@ function describe(step: Step): { text: string[]; alert: boolean } {
       if (step.situations.length === 0)
         return { text: ["No special situation mentioned"], alert: false };
       return {
-        text: [`Situation: ${step.situations.map(SITUATION_WORDS).join(", ")}`, ...step.lines],
+        text: [`Situation: ${step.situations.map(words).join(", ")}`, ...step.lines],
         alert: true,
       };
     case "catalogue": {
       const lines = [
         ...step.missing.map((m) => `Not in the catalogue: ${m}`),
-        ...step.removed.map((r) => `Ruled out: ${r.id}`),
-        ...(step.kept.length ? [`Allowed: ${step.kept.join(", ")}`] : []),
+        ...step.removed.map((r) => `Ruled out: ${words(r.id)}`),
+        ...(step.kept.length ? [`Allowed: ${step.kept.map(words).join(", ")}`] : []),
       ];
       return {
         text: lines.length ? lines : ["No product to check"],
