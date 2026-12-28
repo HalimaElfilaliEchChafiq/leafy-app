@@ -1,6 +1,7 @@
 # syntax=docker/dockerfile:1
 FROM node:24-slim AS base
-ENV NEXT_TELEMETRY_DISABLED=1 CI=1
+# Scripts must not reinstall what the previous stage installed.
+ENV NEXT_TELEMETRY_DISABLED=1 CI=1 pnpm_config_verify_deps_before_run=false
 RUN corepack enable
 WORKDIR /app
 
@@ -32,7 +33,8 @@ COPY --from=build --chown=node:node /app/public ./public
 COPY --from=build --chown=node:node /app/content ./content
 COPY --from=build --chown=node:node /app/drizzle ./drizzle
 COPY --from=build --chown=node:node /app/dist/db.mjs ./db.mjs
-USER node
+# The numeric id of the "node" user, so that a cluster can check that it is not root.
+USER 1000
 EXPOSE 3400
 HEALTHCHECK --interval=10s --timeout=5s --start-period=20s --retries=5 \
     CMD ["node", "-e", "fetch('http://127.0.0.1:3400/api/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
