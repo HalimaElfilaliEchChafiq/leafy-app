@@ -114,7 +114,7 @@ docker compose --profile gpu up --build -d
 docker compose logs -f models index
 ```
 
-The model is ready when the log shows `reindex: 213 passages, embeddings on`. Press Ctrl+C to leave the log.
+The advisor is ready when the log shows `reindex: 213 passages, embeddings on, gemma4:e4b ready`. Loading the model takes one to two minutes after the download. Press Ctrl+C to leave the log.
 
 To use a hosted model instead, set these values in `.env` for any endpoint compatible with the OpenAI API, then start the default stack:
 
@@ -167,7 +167,7 @@ To draw the product pictures again, install [Blender 5.3](https://www.blender.or
 | `port is already allocated`            | Add `WEB_PORT=3500` or `DB_PORT=5500` to `.env`, start again and open the new port. With another database port, also change `DATABASE_URL`. |
 | A download stops or times out          | Run the same command again. It continues with the parts that are missing.                                                                   |
 | `leafy-web-1` is not healthy           | Run `docker compose logs setup web`. If the database password was changed after the first start, reset with `docker compose down -v`.       |
-| The advisor only quotes the guide      | This is normal without a language model. See the two optional sections above.                                                               |
+| The advisor only quotes the guide      | This is normal without a language model, and while the model is loading. See the two optional sections above.                               |
 | `pnpm db` cannot reach the database    | Run `docker compose up -d db --wait`, and check that `.env` exists.                                                                         |
 
 ## Tests
@@ -179,7 +179,7 @@ pnpm build
 pnpm test:e2e
 ```
 
-There are 377 unit and integration tests, 47 browser tests on desktop and phone sizes with accessibility checks, and 22 component stories. CI also scans for secrets and known vulnerabilities, starts the Docker stack on a clean machine and checks the links of this page. See [CONTRIBUTING.md](CONTRIBUTING.md).
+There are 379 unit and integration tests, 47 browser tests on desktop and phone sizes with accessibility checks, and 22 component stories. CI also scans for secrets and known vulnerabilities, starts the Docker stack on a clean machine and checks the links of this page. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Project structure
 
