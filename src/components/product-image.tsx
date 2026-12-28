@@ -9,10 +9,12 @@ type Props = {
   sizes: string;
   priority?: boolean;
   className?: string;
+  /** Fills more of the tile, for the plain bottles in lists. */
+  close?: boolean;
 };
 
 /** The picture sits on a sand ground that is there before the file arrives. */
-export function ProductImage({ id, format, alt, sizes, priority, className = "" }: Props) {
+export function ProductImage({ id, format, alt, sizes, priority, className = "", close }: Props) {
   return (
     <div className={`aspect-square overflow-hidden bg-sand ${className}`}>
       <Image
@@ -23,7 +25,7 @@ export function ProductImage({ id, format, alt, sizes, priority, className = "" 
         sizes={sizes}
         preload={priority}
         fetchPriority={priority ? "high" : "auto"}
-        className="size-full object-contain"
+        className={`size-full object-contain ${close ? "origin-[50%_62%] scale-[1.17]" : ""}`}
       />
     </div>
   );

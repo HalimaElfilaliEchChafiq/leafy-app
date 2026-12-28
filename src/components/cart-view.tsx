@@ -6,6 +6,7 @@ import type { CartLine } from "@/core/cart";
 import { lineKey } from "@/core/cart";
 import { quoteAction } from "@/server/actions";
 import type { PricedLine, Quote } from "@/server/checkout";
+import { BlendBottle } from "./blend-bottle";
 import { useCart } from "./cart";
 import { ProductImage } from "./product-image";
 import type { FormatId } from "@/core/catalog";
@@ -53,8 +54,13 @@ function LineImage({ line }: { line: PricedLine }) {
       />
     );
   return (
-    <div className="grid aspect-square place-items-center bg-forest p-2 text-center font-display text-xs leading-tight text-gold">
-      {line.blend?.name}
+    <div className="relative aspect-square self-start overflow-hidden bg-sand">
+      <BlendBottle
+        name={line.blend!.name}
+        total={line.blend!.parts.reduce((sum, p) => sum + p.ml, 0)}
+        parts={line.blend!.parts.map((p) => ({ id: p.productId, name: "", ml: p.ml }))}
+        className="absolute inset-0 size-full py-2"
+      />
     </div>
   );
 }

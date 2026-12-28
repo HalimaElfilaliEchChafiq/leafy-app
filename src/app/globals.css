@@ -71,6 +71,8 @@
   --color-gold: #d4af37;
   --color-gold-ink: #775a0c;
   --color-oil: #f0dc9a;
+  --color-amber: #7a3412;
+  --color-amber-deep: #2b1007;
   --color-success: #1d6a43;
   --color-warning: #8a4b06;
   --color-warning-ground: #fdf0d9;
@@ -195,6 +197,42 @@
   background: var(--color-paper);
   padding: 0.55rem 0.8rem;
   font-size: 1rem;
+  &:is(select) {
+    appearance: none;
+    padding-right: 2.25rem;
+    background-image:
+      linear-gradient(45deg, transparent 50%, currentcolor 50%),
+      linear-gradient(-45deg, transparent 50%, currentcolor 50%);
+    background-position:
+      right 1.15rem center,
+      right 0.8rem center;
+    background-size: 0.36rem 0.3rem;
+    background-repeat: no-repeat;
+  }
+}
+/* One chevron for every select and disclosure, instead of the browser's own. */
+@utility disclosure {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  list-style: none;
+  &::-webkit-details-marker {
+    display: none;
+  }
+  &::after {
+    content: "";
+    width: 0.5rem;
+    height: 0.5rem;
+    margin-top: -0.2rem;
+    border: solid currentcolor;
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(45deg);
+    transition: transform 160ms var(--ease-out);
+  }
+  details[open] > &::after {
+    margin-top: 0.2rem;
+    transform: rotate(225deg);
+  }
 }
 @utility skeleton {
   background: var(--color-sand);

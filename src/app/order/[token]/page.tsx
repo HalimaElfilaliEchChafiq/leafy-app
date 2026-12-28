@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { EmptyCart } from "@/components/order-placed";
 import { PhonePreview } from "@/components/phone-preview";
-import { ButtonLink, CheckStrip } from "@/components/ui";
+import { ButtonLink } from "@/components/ui";
 import { ORDER_STATUSES, whatsappLink, whatsappMessage } from "@/core/order";
 import { formatMad } from "@/core/pricing";
 import { findOrder } from "@/server/checkout";
@@ -33,15 +33,16 @@ export default async function OrderPage({ params }: { params: Promise<{ token: s
     <div className="shell grid gap-12 pt-12 pb-24 lg:grid-cols-[1.5fr_1fr] lg:gap-20 lg:pt-20">
       <EmptyCart token={order.token} />
       <div>
-        <h1 className="text-2xl">Thank you, {order.customerName}</h1>
+        <h1 className="text-2xl md:text-[3.5rem]">Thank you, {order.customerName}</h1>
         <p className="mt-4 max-w-prose text-soft">
           Order <strong className="text-ink">{order.number}</strong> is ready. Send the prepared
           message to confirm it. Keep this page: it shows the status of your order.
         </p>
         {env().STORE_MODE === "demo" && (
-          <CheckStrip title="Demonstration store" className="mt-6">
-            This order will not be processed or delivered.
-          </CheckStrip>
+          <p className="mt-4 text-sm text-soft">
+            <strong className="text-ink">Demonstration store.</strong> This order will not be
+            processed or delivered.
+          </p>
         )}
         <ButtonLink
           href={whatsappLink(env().STORE_WHATSAPP_NUMBER, message)}
@@ -56,12 +57,12 @@ export default async function OrderPage({ params }: { params: Promise<{ token: s
         {order.status === "cancelled" ? (
           <p className="mt-4">This order was cancelled.</p>
         ) : (
-          <ol className="mt-5 grid gap-3 sm:grid-cols-5 sm:gap-2">
+          <ol className="mt-5 grid grid-cols-5 gap-1 sm:gap-2">
             {PATH.map((status, index) => (
               <li
                 key={status}
                 aria-current={index === reached ? "step" : undefined}
-                className={`border-t-2 pt-2 text-sm ${index <= reached ? "border-forest font-bold" : "border-line text-soft"}`}
+                className={`border-t-2 pt-2 text-xs sm:text-sm ${index <= reached ? "border-forest font-bold" : "border-line text-soft"}`}
               >
                 {LABELS[status]}
               </li>

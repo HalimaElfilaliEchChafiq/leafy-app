@@ -16,7 +16,11 @@ import type { StoreProduct } from "@/server/store";
 import { ProductCard } from "./product-card";
 import { Button } from "./ui";
 
-const AREAS = { hair: "Hair", skin: "Skin", beard: "Beard", nails: "Nails", body: "Body" } as const;
+const AREAS = [
+  { title: "Hair", areas: ["hair"] },
+  { title: "Skin", areas: ["skin"] },
+  { title: "Beard, nails, body", areas: ["beard", "nails", "body"] },
+];
 const KINDS = Object.keys(KIND_LABELS) as Product["kind"][];
 const ABOVE_THE_FOLD = 4;
 
@@ -120,11 +124,11 @@ export function Catalogue({ products, formats }: Props) {
           id="filters"
           className={`${open ? "block" : "hidden"} mt-4 space-y-6 lg:mt-8 lg:block`}
         >
-          {(Object.keys(AREAS) as (keyof typeof AREAS)[]).map((area) => (
-            <fieldset key={area}>
-              <legend className="mb-1 text-sm font-bold">{AREAS[area]}</legend>
+          {AREAS.map(({ title, areas }) => (
+            <fieldset key={title}>
+              <legend className="mb-1 text-sm font-bold">{title}</legend>
               {(Object.keys(CONCERNS) as Concern[])
-                .filter((c) => CONCERNS[c].area === area)
+                .filter((c) => areas.includes(CONCERNS[c].area))
                 .map((c) => (
                   <Choice
                     key={c}

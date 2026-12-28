@@ -23,6 +23,7 @@ import { CheckStrip } from "./ui";
 const ESSENTIAL_SCALE_ML = 5;
 const ESSENTIAL_STEP = 0.1;
 const OIL_STEP = 0.5;
+const THUMB_PX = 24;
 const GROUPS: { kind: Product["kind"]; label: string }[] = [
   { kind: "pressed", label: "Pressed oils" },
   { kind: "infused", label: "Infused oils" },
@@ -52,6 +53,9 @@ function PartRow({
   const scale = essential ? ESSENTIAL_SCALE_ML : total;
   const limit = maxMl(product, total);
   const id = useId();
+  // The centre of the thumb travels from half a thumb to the width minus half a thumb.
+  const share = limit / scale;
+  const mark = { left: `calc(${share * 100}% + ${(0.5 - share) * THUMB_PX}px)` };
   return (
     <li className="border-b border-line py-4">
       <div className="flex items-center justify-between gap-4">
@@ -86,10 +90,13 @@ function PartRow({
             <span
               aria-hidden
               className="absolute inset-y-0 right-0 rounded-r-full bg-warning-line/35"
-              style={{ left: `${(limit / scale) * 100}%` }}
+              style={mark}
             />
           )}
         </Slider.Track>
+        {limit < scale && (
+          <span aria-hidden className="absolute inset-y-1 w-0.5 bg-warning" style={mark} />
+        )}
         <Slider.Thumb
           aria-labelledby={id}
           aria-valuetext={`${ml} millilitres`}
@@ -97,8 +104,8 @@ function PartRow({
         />
       </Slider.Root>
       {product.max_blend_percent < 100 && (
-        <p className="text-xs text-soft">
-          Limit {product.max_blend_percent}%, or {limit} ml in {total} ml
+        <p className="text-xs text-warning">
+          Most allowed: {limit} ml, or {product.max_blend_percent}% of {total} ml
         </p>
       )}
     </li>
@@ -160,13 +167,24 @@ export function BlendBuilder({ catalog, start }: Props) {
   };
 
   return (
-    <div className="shell grid gap-10 pb-24 lg:grid-cols-[1fr_1.1fr] lg:gap-20">
-      <div className="bg-sand p-6 lg:sticky lg:top-28 lg:self-start lg:p-10">
+    <div className="shell grid gap-6 pb-24 lg:grid-cols-[1fr_1.1fr] lg:gap-20">
+      <div className="sticky top-24 z-10 flex items-center gap-4 self-start border-b border-line bg-ivory py-2 max-lg:-mx-5 max-lg:px-5 lg:top-28 lg:border-0 lg:bg-sand lg:px-10 lg:py-12">
         <BlendBottle
           name={name}
           total={total}
-          parts={parts.map((p) => ({ product: byId.get(p.productId)!, ml: p.ml }))}
+          className="h-20 w-11 shrink-0 lg:h-[34rem] lg:w-full"
+          parts={parts.map((p) => ({
+            id: p.productId,
+            name: byId.get(p.productId)!.name.en.replace(/ \(.*/, ""),
+            ml: p.ml,
+          }))}
         />
+        <p aria-hidden className="flex flex-1 items-baseline justify-between gap-4 lg:hidden">
+          <span className="text-sm text-soft tabular-nums">
+            {filled} of {total} ml
+          </span>
+          <span className="font-bold tabular-nums">{formatMad(price)}</span>
+        </p>
       </div>
       <div>
         <div className="grid gap-5 sm:grid-cols-2">
@@ -263,7 +281,7 @@ export function BlendBuilder({ catalog, start }: Props) {
           </div>
           <div className="min-h-12 py-2 text-sm">
             {blocking ? (
-              <p className="text-soft">
+              <p className={filled > total && !stop ? "font-bold text-warning" : "text-soft"}>
                 {blocking.message}{" "}
                 {blocking.code === "wrong-total" && base && total - others > 0 && (
                   <button

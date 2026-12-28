@@ -16,6 +16,7 @@ export function ProductCard({ product, priority }: { product: StoreProduct; prio
         id={product.id}
         format={product.variants[0]!.format}
         alt=""
+        close
         sizes={SIZES}
         priority={priority}
       />

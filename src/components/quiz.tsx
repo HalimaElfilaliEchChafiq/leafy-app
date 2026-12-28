@@ -8,14 +8,12 @@ import type { QuizAnswers } from "@/core/quiz";
 import type { Situation } from "@/core/situations";
 import { quizAction, type QuizResult } from "@/server/quiz-action";
 import { RecommendationCard } from "./recommendation";
-import { Button, ButtonLink, CheckStrip } from "./ui";
+import { Button, CheckStrip, TextLink } from "./ui";
 
 const AREAS = [
-  ["hair", "Hair and scalp"],
-  ["skin", "Skin"],
-  ["beard", "Beard"],
-  ["nails", "Nails"],
-  ["body", "Body"],
+  [["hair"], "Hair and scalp"],
+  [["skin"], "Skin"],
+  [["beard", "nails", "body"], "Beard, nails, body"],
 ] as const;
 const concerns = (area: string) =>
   (Object.keys(CONCERNS) as Concern[]).filter((c) => CONCERNS[c].area === area);
@@ -76,55 +74,73 @@ function Results({
 }) {
   const cautious = answers.situations.length > 0;
   const professional = answers.situations.some((s) => s !== "sensitive-skin");
+  const birth = answers.situations.some((s) => s === "pregnancy" || s === "breastfeeding");
+  const card = (r: QuizResult, lead: boolean) => (
+    <RecommendationCard
+      key={r.productId}
+      lead={lead}
+      product={r.product}
+      reason={`Our guide says: “${r.reason}.”`}
+      matches={r.matches}
+      source={{ href: `/guide/en/${r.source.slug}`, label: `${r.product.name}, our guide` }}
+      notes={[
+        ...r.precautions.map((p) => p.text),
+        ...(r.status === "no-information"
+          ? ["Our guide has no information about this oil for your situation."]
+          : []),
+      ]}
+    />
+  );
+  const [best, ...others] = results;
   return (
-    <div className="grid gap-10 lg:grid-cols-[1.4fr_1fr] lg:gap-20">
-      <div>
-        <h2 className="text-2xl" tabIndex={-1} data-focus>
-          {results.length > 0
-            ? `${results.length === 1 ? "One oil" : `${["", "", "Two", "Three"][results.length]} oils`} for you`
-            : "Nothing we can suggest"}
-        </h2>
-        {results.length === 0 && (
-          <p className="mt-4 max-w-prose text-soft">
-            Our guide has no oil that fits all of your answers. Ask the advisor, or change one
-            answer.
-          </p>
-        )}
-        <div className="mt-8">
-          {results.map((r) => (
-            <RecommendationCard
-              key={r.productId}
-              product={r.product}
-              reason={r.reason}
-              matches={r.matches}
-              source={{ href: `/guide/en/${r.source.slug}`, label: `${r.product.name}, our guide` }}
-              notes={[
-                ...r.precautions.map((p) => p.text),
-                ...(r.status === "no-information"
-                  ? ["Our guide has no information about this oil for your situation."]
-                  : []),
-              ]}
-            />
-          ))}
+    <div>
+      <h2 className="text-xl md:text-2xl" tabIndex={-1} data-focus>
+        {results.length > 0
+          ? `${results.length === 1 ? "One oil" : `${["", "", "Two", "Three"][results.length]} oils`} for you`
+          : "Nothing we can suggest"}
+      </h2>
+      {results.length === 0 && (
+        <p className="mt-4 max-w-prose text-soft">
+          Our guide has no oil that fits all of your answers. Ask the advisor, or change one answer.
+        </p>
+      )}
+      {cautious && (
+        <CheckStrip title="We checked your situation" className="mt-6">
+          <p>Oils that our guide advises against were removed.</p>
+          {professional && (
+            <p className="mt-2">
+              {birth
+                ? "Please ask a doctor, midwife or pharmacist before you use any oil."
+                : "Please ask a doctor or pharmacist before you use any oil."}
+            </p>
+          )}
+        </CheckStrip>
+      )}
+      {best && (
+        <div className="mt-6 grid gap-x-16 gap-y-6 lg:grid-cols-[1.15fr_1fr]">
+          <section aria-label="Best match">
+            <p className="pb-2 text-sm font-bold text-gold-ink">Best match</p>
+            {card(best, true)}
+          </section>
+          {others.length > 0 && (
+            <section aria-label="Also a good match">
+              <p className="pb-2 text-sm font-bold text-gold-ink">Also a good match</p>
+              {others.map((r) => card(r, false))}
+            </section>
+          )}
         </div>
-      </div>
-      <div className="space-y-6 lg:pt-20">
-        {cautious && (
-          <CheckStrip title="We checked your situation">
-            <p>Oils that our guide advises against were removed.</p>
-            {professional && (
-              <p className="mt-2">
-                Please ask a doctor, midwife or pharmacist before you use any oil.
-              </p>
-            )}
-          </CheckStrip>
-        )}
-        <div className="flex flex-wrap gap-3">
-          <ButtonLink href="/advisor">Ask the advisor</ButtonLink>
-          <Button tone="line" onClick={onRestart}>
-            Start again
-          </Button>
-        </div>
+      )}
+      <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-line pt-6 text-sm">
+        <TextLink href="/advisor" className="py-2 font-bold">
+          Ask the advisor about these oils
+        </TextLink>
+        <button
+          type="button"
+          onClick={onRestart}
+          className="min-h-11 font-bold underline decoration-line underline-offset-4 hover:decoration-current"
+        >
+          Start again
+        </button>
       </div>
     </div>
   );
@@ -183,7 +199,7 @@ export function Quiz() {
   const area = answers.goal ? CONCERNS[answers.goal].area : "hair";
   return (
     <div ref={root} className="shell pb-24">
-      <div className="max-w-4xl">
+      <div>
         <div className="flex items-center gap-4">
           <p className="text-sm text-soft tabular-nums">
             {step < LAST ? `Question ${step + 1} of ${LAST}` : "One safety check"}
@@ -205,17 +221,17 @@ export function Quiz() {
             </button>
           )}
         </div>
-        <h2 tabIndex={-1} data-focus className="mt-8 text-2xl outline-none">
+        <h2 tabIndex={-1} data-focus className="mt-8 text-xl outline-none md:text-2xl">
           {TITLES[step]}
         </h2>
         <div key={step} className="mt-8 animate-[rise_240ms_var(--ease-out)]">
           {step === 0 && (
             <div className="space-y-7">
-              {AREAS.map(([id, title]) => (
-                <div key={id} className="grid gap-3 md:grid-cols-[9rem_1fr] md:gap-6">
+              {AREAS.map(([areas, title]) => (
+                <div key={title} className="grid gap-3 md:grid-cols-[9rem_1fr] md:gap-6">
                   <h3 className="font-sans text-sm font-bold md:pt-4">{title}</h3>
                   <div className="flex flex-wrap gap-2.5">
-                    {concerns(id).map((c) => (
+                    {areas.flatMap(concerns).map((c) => (
                       <Option
                         key={c}
                         chosen={answers.goal === c}
@@ -302,7 +318,7 @@ export function Quiz() {
         </div>
       </div>
       <p className="mt-14 text-sm text-soft">
-        You would rather ask in your own words?{" "}
+        Prefer to use your own words?{" "}
         <Link href="/advisor" className="font-bold text-ink underline underline-offset-4">
           Talk to the advisor
         </Link>

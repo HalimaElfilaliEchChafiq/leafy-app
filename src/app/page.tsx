@@ -56,18 +56,17 @@ export default async function HomePage() {
             preload
             fetchPriority="high"
             sizes="(min-width: 768px) 100vw, 200vw"
-            className="object-cover object-[78%_100%] md:object-[72%_50%]"
+            className="object-cover object-[78%_100%] md:object-[72%_80%]"
           />
           <div
             aria-hidden
-            className="absolute inset-0 bg-linear-to-r from-forest via-forest/60 via-32% to-transparent to-62% max-md:hidden"
+            className="absolute inset-0 bg-linear-to-r from-forest from-8% via-forest/70 via-36% to-transparent to-64% max-md:hidden"
           />
         </div>
         <div className="relative shell py-10 md:py-24">
           <h1 className="max-w-[11ch] text-3xl">From soil to oil</h1>
           <p className="mt-5 max-w-md text-mist">
-            {products.length} oils from Fès. Pressed once, bottled in amber glass, and explained
-            honestly.
+            {products.length} oils from Fès, bottled in amber glass and explained honestly.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <ButtonLink href="/quiz" tone="gold">
@@ -134,7 +133,7 @@ export default async function HomePage() {
                 <p className="text-base font-bold">{precaution}</p>
               </CheckStrip>
               <p className="mt-4 text-sm text-mist">
-                The precaution is checked by rules in the code, before any answer is shown.
+                The precaution is checked by fixed rules, before any answer is shown.
               </p>
             </div>
           )}
@@ -145,7 +144,12 @@ export default async function HomePage() {
         <div className="bg-sand p-8 md:p-12">
           <BlendBottle
             name={recipe.name}
-            parts={parts}
+            className="mx-auto h-96 max-w-full md:h-[34rem]"
+            parts={parts.map(({ product, ml }) => ({
+              id: product.id,
+              name: product.name.en.replace(/ \(.*/, ""),
+              ml,
+            }))}
             total={parts.reduce((sum, p) => sum + p.ml, 0)}
           />
         </div>

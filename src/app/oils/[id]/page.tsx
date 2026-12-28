@@ -150,7 +150,7 @@ export default async function ProductPage({ params }: Props) {
               </ul>
             </CheckStrip>
             <details className="mt-4 border-b border-line pb-4 text-sm">
-              <summary className="min-h-11 py-2.5 font-bold">For every oil</summary>
+              <summary className="disclosure min-h-11 py-2.5 font-bold">For every oil</summary>
               <ul className="space-y-1.5 text-soft">
                 {general.map((line) => (
                   <li key={line}>{line}</li>

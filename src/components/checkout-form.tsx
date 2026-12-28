@@ -5,7 +5,7 @@ import { formatMad } from "@/core/pricing";
 import { placeOrderAction } from "@/server/actions";
 import { useCart } from "./cart";
 import { useQuote } from "./cart-view";
-import { Button, ButtonLink, CheckStrip } from "./ui";
+import { Button, ButtonLink } from "./ui";
 
 const CITIES = [
   "Fès",
@@ -66,6 +66,14 @@ export function CheckoutForm({ live }: { live: boolean }) {
     <form action={action} className="shell grid gap-12 pb-24 lg:grid-cols-[1.4fr_1fr] lg:gap-20">
       <div className="space-y-5">
         <input type="hidden" name="cart" value={JSON.stringify(cart.lines)} />
+        {quote && (
+          <p className="flex justify-between border-y border-line py-3 text-sm lg:hidden">
+            <a href="#order" className="font-bold underline underline-offset-4">
+              Your order, {quote.lines.reduce((sum, line) => sum + line.quantity, 0)} items
+            </a>
+            <span className="font-bold tabular-nums">{formatMad(quote.total)}</span>
+          </p>
+        )}
         <Field
           label="First name"
           name="name"
@@ -113,12 +121,17 @@ export function CheckoutForm({ live }: { live: boolean }) {
         )}
         <Field label="Note (optional)" name="note" maxLength={300} error={state.errors.note} />
         {!live && (
-          <CheckStrip title="Demonstration store">
-            No order is processed, so we do not ask for a phone number or an address.
-          </CheckStrip>
+          <p className="border-t border-line pt-4 text-sm text-soft">
+            <strong className="text-ink">Demonstration store.</strong> No order is processed, so we
+            do not ask for a phone number or an address.
+          </p>
         )}
       </div>
-      <section aria-label="Your order" className="self-start border-t border-forest pt-5">
+      <section
+        id="order"
+        aria-label="Your order"
+        className="self-start border-t border-forest pt-5"
+      >
         <h2 className="text-xl">Your order</h2>
         {failed && (
           <p role="alert" className="mt-4 text-sm text-danger">
@@ -155,7 +168,9 @@ export function CheckoutForm({ live }: { live: boolean }) {
                 </dd>
               </div>
               <div className="flex items-baseline justify-between">
-                <dt className="text-base">Total, cash on delivery</dt>
+                <dt className="text-base">
+                  {quote.deliveryFee === null ? "Subtotal" : "Total, cash on delivery"}
+                </dt>
                 <dd className="text-xl tabular-nums">{formatMad(quote.total)}</dd>
               </div>
             </dl>
