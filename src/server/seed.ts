@@ -132,7 +132,7 @@ const DEMO_ORDERS: DemoOrder[] = [
     daysAgo: 2,
     hour: 17,
     name: "Nadia",
-    city: "Tanger",
+    city: "Tangier",
     status: "preparing",
     items: [
       ["shea-butter:jar-30", 2],

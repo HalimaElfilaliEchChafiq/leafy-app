@@ -12,7 +12,7 @@ const CITIES = [
   "Meknès",
   "Rabat",
   "Casablanca",
-  "Tanger",
+  "Tangier",
   "Marrakech",
   "Agadir",
   "Oujda",
