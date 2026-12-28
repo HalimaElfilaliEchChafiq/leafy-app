@@ -497,6 +497,16 @@ const LEXICON: Record<Situation, Lexicon> = {
   },
 };
 
+/** Ordinary words one letter away from the list above. They are never a typing mistake. */
+const ORDINARY_WORDS = new Set(
+  (
+    "would could found sound round pound sounds rounds wants parts cancel cancels dancer washes solution samples simple simples " +
+    "singles place plaire plait noire ville villes verre verres grosse nourrissant ternes laughter meditation shallow really " +
+    "ارجاع الارجاع ارجع شاملا كاملا كامله واملا التحمل العمل الذين التين الدين العيد الطين البذور المساج الهواء " +
+    "الاساسيه خفيف خفيفه وخفيف الخفيف الخفيفه"
+  ).split(" "),
+);
+
 /** "I'm not pregnant" must not trigger the pregnancy rules on its own. */
 const DENIALS = [
   /\b(am|m|is|are|re) not (currently )?(pregnant|breastfeeding|nursing|allergic)\b/g,
@@ -517,7 +527,7 @@ export function detectSituations(message: string): Situation[] {
     const { words, phrases } = LEXICON[situation];
     return (
       phrases.some((p) => p.test(text)) ||
-      words.some((w) => tokens.some((t) => t === w || isCloseTo(t, w)))
+      words.some((w) => tokens.some((t) => t === w || (!ORDINARY_WORDS.has(t) && isCloseTo(t, w))))
     );
   });
   const specificAllergy = found.some((s) => s.endsWith("-allergy") && s !== "other-allergy");

@@ -2,7 +2,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import type { Language } from "@/core/catalog";
 import { chunkSection, parseCard, type KbSection } from "@/core/kb";
 import type { CardSet } from "@/core/safety";
-import { fold } from "@/core/text";
+import { FILLER_WORDS, fold } from "@/core/text";
 import { db } from "@/db/client";
 import { advisorCache, kbChunks, kbSections } from "@/db/schema";
 import { embed, embeddingsEnabled } from "./embeddings";
@@ -92,13 +92,9 @@ type Row = Omit<Passage, "score"> & Record<string, unknown>;
 const columns = sql`c.id, s.slug, s.kind, c.part, s.lang, c.heading, c.content`;
 
 async function keywordSearch(question: string, lang: Language): Promise<Row[]> {
-  const terms = [
-    ...new Set(
-      fold(question)
-        .split(" ")
-        .filter((t) => t.length > 1),
-    ),
-  ];
+  const words = [...new Set(fold(question).split(" "))].filter((t) => t.length > 1);
+  const telling = words.filter((t) => !FILLER_WORDS.has(t));
+  const terms = telling.length > 0 ? telling : words;
   if (terms.length === 0) return [];
   const tsquery = terms.join(" | ");
   return db().execute<Row>(sql`

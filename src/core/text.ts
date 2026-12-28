@@ -56,3 +56,12 @@ const ARABIC_DIGITS = "٠١٢٣٤٥٦٧٨٩";
 export function latinDigits(text: string): string {
   return text.replace(/[٠-٩]/g, (digit) => String(ARABIC_DIGITS.indexOf(digit)));
 }
+
+/** Folded words that say nothing about the subject. Every card contains "oil". */
+export const FILLER_WORDS = new Set(
+  (
+    "a an the is are am be do does can could i my me you your we it this that of for to in on with and or what which how when good best oil oils want need use have " +
+    "un une le la les l d des du de et ou je tu vous mon ma mes votre est sont que quel quelle quelles quels pour avec dans sur bonne bon meilleure huile huiles ai a au aux " +
+    "ما هو هي هل من في علي الي عن مع او اي كيف ماذا انا لي التي الذي هذا هذه زيت الزيت زيوت جيد افضل"
+  ).split(" "),
+);

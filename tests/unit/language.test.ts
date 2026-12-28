@@ -4,7 +4,7 @@ import { detectLanguage } from "@/core/language";
 import { createMentionFinder, findOutsideOils, knownNameWords } from "@/core/mentions";
 import { filterProducts, searchProducts } from "@/core/search";
 import { allowedTypos, editDistance, fold, isCloseTo, latinDigits } from "@/core/text";
-import { catalog } from "../helpers";
+import { catalog, sections } from "../helpers";
 
 const find = createMentionFinder(catalog.products);
 const known = knownNameWords(catalog.products);
@@ -86,9 +86,15 @@ describe("oils named by the customer", () => {
     ["زيت الأفوكادو", "avocado"],
     ["do you sell tamanu oil", "tamanu"],
     ["huile de tamanu", "tamanu"],
+    ["هل لديكم زيت التامانو؟", "التامانو"],
   ])("notices that %s is not sold", (text, name) =>
     expect(findOutsideOils(text, known)).toEqual([name]),
   );
+  it("finds no unknown oil anywhere in the guide", () => {
+    for (const { body } of sections)
+      for (const line of body.split(/\n|(?<=[.؟?])\s/))
+        expect(findOutsideOils(line, known), line).toEqual([]);
+  });
   it.each([
     "a good hair oil",
     "which natural oil",
@@ -96,6 +102,9 @@ describe("oils named by the customer", () => {
     "زيت للشعر",
     "body oil",
     "infused oils",
+    "أي زيت تنصحون به لأطراف الشعر الجافة؟",
+    "ما الزيت المناسب للبشرة الدهنية؟",
+    "هل عندكم زيت مناسب للشعر؟",
   ])("does not take %s for a plant", (text) => {
     expect(findOutsideOils(text, known)).toEqual([]);
   });

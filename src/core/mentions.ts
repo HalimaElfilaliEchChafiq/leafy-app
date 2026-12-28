@@ -172,6 +172,8 @@ const OUTSIDE_OILS: [string, RegExp][] = [
 const NOT_A_PLANT = new Set(
   (
     "the my your this that an a any some which what best good hair skin face body beard nail nails massage essential vegetable natural pure organic pressed cold infused carrier base dry oily curly dull damaged sensitive mature light rich strong scented leafy your of these those other more new one two much many oil oils and or with for is do have use using need want right first press baby custom blended " +
+    "each every several various different certain multiple four three five another only same such like than about also cosmetic gentle gentler lighter softer heavier stronger safer suitable " +
+    "active macerated shampoo excess scalp cleansing choose pick mix recommend suggest apply precious favourite favorite specific quality available following first-cold-pressed " +
     "visage corps cheveux barbe ongles peau seche grasse mature vegetale vegetales essentielle essentielles naturelle pure bio douce legere la le les une un votre vos quelle quel cette mon ma massage bain base coco lin " +
     "للشعر للبشره للوجه للجسم نباتي نباتيه عطري عطريه طبيعي طبيعيه واحد معين مناسب جيد خفيف اخر افضل للحيه للاظافر الشعر البشره المساج التدليك هو الذي لي من في مع او"
   ).split(" "),
@@ -184,8 +186,11 @@ export function findOutsideOils(message: string, knownWords: Set<string>): strin
   // Unlisted names: "do you sell xyz oil", "huile de xyz", "زيت xyz".
   const guesses = [
     /\b([a-z]{4,}) oils?\b/.exec(text)?.[1],
-    /\bhuile (?:essentielle )?d(?:e|u|es)? ?(?:la |l )?([a-z]{4,})\b/.exec(text)?.[1],
-    /زيت (\p{Script=Arabic}{4,})/u.exec(text)?.[1],
+    /\bhuile (?:essentielle )?(?:de la |de l |des |du |de |d )([a-z]{4,})\b/.exec(text)?.[1],
+    // Any word may follow "oil" in Arabic, so only a question about buying counts.
+    /(?:عندكم|لديكم|عندك|تبيعون|تبيع|كاين|كتبيعو|يوجد) (?:شي )?زيت (\p{Script=Arabic}{4,})/u.exec(
+      text,
+    )?.[1],
   ].filter((w): w is string => Boolean(w));
   return guesses.filter(
     // In Arabic a leading lam means "for": "an oil for massage".

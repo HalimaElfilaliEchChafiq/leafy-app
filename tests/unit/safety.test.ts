@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { chunkSection, parseCard, parseFaqFile, parseKbFile } from "@/core/kb";
-import { recommend, type QuizAnswers } from "@/core/quiz";
+import { evidence, recommend, type QuizAnswers } from "@/core/quiz";
 import {
   assess,
   detectSituations,
@@ -11,7 +11,7 @@ import {
   SITUATIONS,
   type Situation,
 } from "@/core/safety";
-import { cards, catalog, LANGUAGES, sections } from "../helpers";
+import { cards, catalog, LANGUAGES, product, sections } from "../helpers";
 
 const avoided = (s: Situation, lang: "en" | "fr" | "ar" = "en") =>
   catalog.products
@@ -95,6 +95,13 @@ describe("situations", () => {
     ["can I swallow it", ["ingestion"]],
     ["what is good for dry hair", []],
     ["hamla w bghit zit", ["pregnancy"]],
+    ["هل يمكنني إرجاع منتج غير مفتوح؟", []],
+    ["ما هي ساعات العمل", []],
+    ["زيت خفيف للمساج", []],
+    ["I would like to cancel my order", []],
+    ["livraison dans ma ville, bouteille en verre", []],
+    ["je suis encainte", ["pregnancy"]],
+    ["my skin has a wounnd", ["medical"]],
   ])("%s", (text, expected) => expect(detectSituations(text)).toEqual(expected));
   it("sends the right people to a professional", () => {
     expect(needsProfessional(["pregnancy"])).toBe(true);
@@ -187,4 +194,88 @@ describe("quiz", () => {
   });
   it("returns nothing rather than an oil the guide rules out", () =>
     expect(ask({ goal: "dandruff", situations: ["pregnancy"] })).toEqual([]));
+});
+
+describe("quiz scores", () => {
+  const base: Omit<QuizAnswers, "goal"> = { texture: "any", scent: "any", situations: [] };
+  const run = (answers: Partial<QuizAnswers> & Pick<QuizAnswers, "goal">, limit = 99) =>
+    recommend(catalog.products, cards, { ...base, ...answers }, limit);
+  const scoreOf = (id: string, answers: Parameters<typeof run>[0]) =>
+    run(answers).find((r) => r.productId === id)?.score;
+
+  it("adds up the goal, the second need, the texture and the scent", () => {
+    for (const p of catalog.products.filter((p) => p.concerns.includes("dry-hair"))) {
+      const plain = scoreOf(p.id, { goal: "dry-hair" });
+      if (plain === undefined) continue;
+      const ready = p.max_blend_percent === 100 ? 2 : 0;
+      const leading = p.concerns[0] === "dry-hair" ? 1 : 0;
+      expect(plain).toBe(5 + ready + leading);
+      expect(scoreOf(p.id, { goal: "dry-hair", texture: p.texture })).toBe(plain + 2);
+      const quiet = scoreOf(p.id, { goal: "dry-hair", scent: "none" });
+      expect(quiet).toBe(p.scent === "strong" ? undefined : plain + (p.scent === "none" ? 2 : 0));
+      const second = p.concerns.find((c) => c !== "dry-hair");
+      if (second) expect(scoreOf(p.id, { goal: "dry-hair", second })).toBe(plain + 3);
+    }
+  });
+
+  it("puts the best score first and breaks ties by name", () => {
+    const all = run({ goal: "dry-hair" });
+    const sorted = [...all].sort(
+      (a, b) => b.score - a.score || a.productId.localeCompare(b.productId),
+    );
+    expect(all.map((r) => r.productId)).toEqual(sorted.map((r) => r.productId));
+    expect(run({ goal: "dry-hair" }, 2)).toEqual(all.slice(0, 2));
+  });
+
+  it("keeps an oil that only meets the second need, below the goal", () => {
+    const all = run({ goal: "beard", second: "nails" });
+    expect(all[0]!.productId).toBe("argan");
+    const nailsOnly = all.filter((r) => !product(r.productId).concerns.includes("beard"));
+    expect(nailsOnly.length).toBeGreaterThan(0);
+    for (const r of nailsOnly) expect(r.score).toBeLessThanOrEqual(3 + 2 + 1);
+  });
+
+  it.each([
+    ["dry-hair", /dry|end|length|hair/i],
+    ["curly-hair", /curly/i],
+    ["dandruff", /dandruff/i],
+    ["oily-skin", /oily/i],
+    ["mature-skin", /mature/i],
+    ["beard", /beard/i],
+    ["nails", /nail/i],
+    ["massage", /massage|scent/i],
+    ["body-toning", /ton|firm/i],
+    ["dull-skin", /dull|glow|radiance/i],
+    ["damaged-hair", /damaged|fragile/i],
+    ["dull-hair", /dull|shine/i],
+    ["oily-scalp", /scalp|oily/i],
+    ["dry-skin", /dry/i],
+    ["sensitive-skin", /sensitive/i],
+  ] as const)("supports %s with a matching line", (goal, words) => {
+    const all = run({ goal });
+    expect(all.length).toBeGreaterThan(0);
+    for (const r of all) {
+      expect(r.source.line).toMatch(words);
+      expect(r.reason).toBe(r.source.line.replace(/\.$/, ""));
+      expect(r.source.slug).toBe(r.productId);
+      expect(r.status).toBe("fits");
+    }
+  });
+
+  it("skips an oil without a card or without a supporting line", () => {
+    expect(recommend(catalog.products, {}, { ...base, goal: "dry-hair" })).toEqual([]);
+    expect(evidence({}, "nails")).toBeNull();
+    const { argan } = cards;
+    const silent = { en: { ...argan!.en!, uses: [], properties: [], skin: [], hair: [] } };
+    expect(evidence(silent, "beard")).toBeNull();
+    expect(recommend([product("argan")], { argan: silent }, { ...base, goal: "beard" })).toEqual(
+      [],
+    );
+  });
+
+  it("reports the status of the safety check", () => {
+    const [first] = run({ goal: "beard", situations: ["sensitive-skin"] });
+    expect(first).toMatchObject({ productId: "argan", status: "caution" });
+    expect(first!.precautions.length).toBeGreaterThan(0);
+  });
 });
