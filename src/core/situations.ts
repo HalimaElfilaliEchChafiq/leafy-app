@@ -73,6 +73,7 @@ const LEXICON: Record<Situation, Lexicon> = {
       /\bexpecting\b(?! (my |an? |the |our )?(order|delivery|package|parcel|refund|answer|reply))/,
       /\b(positive|preg|pregnancy) test\b/,
       /\btest\b.{0,20}\b(positi(ve|f)|two lines|deux (barres|traits))\b/,
+      /\b(two lines|deux (barres|traits))\b.{0,20}\btest\b/,
       /اختبار.{0,20}ايجابي/,
       /\b(ivf|fertility treatment)\b/,
       /\b(fiv|procreation assistee)\b/,
@@ -407,6 +408,7 @@ const LEXICON: Record<Situation, Lexicon> = {
       "مخفف",
     ],
     phrases: [
+      /\b(straight|directly) (from|out of) the bottle\b/,
       /\b(apply|use|put|using|applying|rub)\b.{0,40}\b(pure|directly|straight|as is|on its own)\b/,
       /\b(pure|directly|straight)\b.{0,20}\b(on|onto|to) (my|the)\b/,
       /\b(on its own|by itself|alone)\b.{0,25}\b(skin|face|scalp|hair|body)\b/,
