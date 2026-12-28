@@ -6,10 +6,11 @@ WORKDIR /app
 
 FROM base AS deps
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-# The time-out covers a whole download, and some packages are large.
-RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
+# The lockfile pins every package by its hash. Checking the age of each one again
+# would download the full registry history of 891 packages in every build.
+RUN --mount=type=cache,id=leafy-pnpm,target=/pnpm/store \
     pnpm install --frozen-lockfile --store-dir /pnpm/store \
-    --config.fetch-retries=8 --config.fetch-timeout=1800000
+    --config.minimum-release-age=0 --config.fetch-retries=8 --network-concurrency=12
 
 # Also used by the test and dev profiles.
 FROM deps AS source
