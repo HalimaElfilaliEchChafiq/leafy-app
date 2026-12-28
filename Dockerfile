@@ -10,7 +10,8 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 # would download the full registry history of 891 packages in every build.
 RUN --mount=type=cache,id=leafy-pnpm,target=/pnpm/store \
     pnpm install --frozen-lockfile --store-dir /pnpm/store \
-    --config.minimum-release-age=0 --config.fetch-retries=8 --network-concurrency=12
+    --config.minimum-release-age=0 --config.fetch-retries=8 \
+    --config.fetch-timeout=600000 --network-concurrency=12
 
 # Also used by the test and dev profiles.
 FROM deps AS source
