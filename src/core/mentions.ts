@@ -1,5 +1,5 @@
 import type { Product } from "./catalog";
-import { allowedTypos, editDistance, fold } from "./text";
+import { allowedTypos, editDistance, fold, isCloseTo } from "./text";
 
 /** Other names customers use. Folded text: no accents, unified Arabic letters. */
 const ALIASES: Record<string, string[]> = {
@@ -96,6 +96,16 @@ function sameWord(token: string, word: string): boolean {
   return max > 0 && editDistance(a, b, max) <= max;
 }
 
+/** A typo in a short word shows only in the whole name: "tea tre" is "tea tree". */
+function sameName(tokens: string[], words: string[]): boolean {
+  if (tokens.every((token, i) => sameWord(token, words[i]!))) return true;
+  return (
+    words.length > 1 &&
+    tokens.every((token, i) => token[0] === words[i]![0]) &&
+    isCloseTo(tokens.join(""), words.join(""))
+  );
+}
+
 export function createMentionFinder(products: Pick<Product, "id" | "name">[]) {
   const names = buildNames(products);
   return function findProducts(message: string): string[] {
@@ -108,8 +118,8 @@ export function createMentionFinder(products: Pick<Product, "id" | "name">[]) {
     for (const { id, words, bare } of names) {
       if (!bare && !hasOilWord) continue;
       for (let i = 0; i + words.length <= tokens.length; i++) {
-        const free = words.every((w, k) => !used[i + k] && sameWord(tokens[i + k]!, w));
-        if (!free) continue;
+        const free = words.every((_, k) => !used[i + k]);
+        if (!free || !sameName(tokens.slice(i, i + words.length), words)) continue;
         words.forEach((_, k) => (used[i + k] = true));
         if (!found.some((f) => f.id === id)) found.push({ id, at: i });
       }

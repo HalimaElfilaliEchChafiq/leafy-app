@@ -70,6 +70,7 @@ describe("language", () => {
 
 describe("oils named by the customer", () => {
   it.each([
+    ["a bit of tea tre in her shampoo", ["tea-tree"]],
     ["Can I use tea tree oil?", ["tea-tree"]],
     ["bitter almond or sweet almond?", ["bitter-almond", "sweet-almond"]],
     ["huile de pepins de raisin", ["grapeseed"]],
